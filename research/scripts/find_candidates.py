@@ -27,6 +27,12 @@ from datetime import UTC, datetime, timedelta
 EXCLUDE = {  # already contacted, owned by Adam, or the evaluation repos
     "predictive-clinical-neuroscience/pcntoolkit", "yonatangross/orchestkit", "forgeas/medtimer",
     "forgeas/medtimer-replay", "forgeas/everforge", "thevpc/nuts", "cs-ai-pm-journey/surface-zero",
+    # triaged by hand 2026-10-21/22 (see outreach-log.md): contact list, held or dropped
+    "lachand/ev_charger", "zizka-ai-sl/zizkadb", "tommy0103/obelisk", "pounat/absorb", "r-lib/rig",
+    "karimz1/imgcompress", "open-meteo/weather-map-layer", "hayatog/tlg_pc",
+    # evaluation repos: never contacted
+    "usetrmnl/terminus", "chiliubio/microeco", "vexu/arocc", "devemperor/dictatekeyboard",
+    "voidxh/cavern", "lyskouski/app-finance", "ivmartel/dwv", "tormozit/edt.comfort",
 }
 LANGUAGES = ["python", "typescript", "javascript", "go", "rust", "java"]
 BOT_HINTS = ("triage", "labeler", "label-bot", "issue-labeler", "auto-label", "autolabel", "classify")
@@ -56,13 +62,26 @@ def search_repos(language: str, since: str, page: int) -> list[dict]:
     return (out or {}).get("items", [])
 
 
-def check(repo: dict) -> dict | None:
-    """Return a candidate record, or None with the reason stored under 'why_not' via the caller."""
+def precheck(repo: dict, owner_type: str | None, require_route: bool) -> str | None:
+    """Cheap checks that need no extra API calls. Returns the rejection reason, or None to continue."""
     name = repo["full_name"]
     if name.lower() in EXCLUDE:
-        return {"repo": name, "why_not": "already contacted or owned"}
+        return "already contacted, triaged or owned"
+    if owner_type and repo["owner"]["type"].lower() != owner_type.lower():
+        return f"owner is {repo['owner']['type']}, wanted {owner_type}"
     if not repo.get("has_issues") or repo.get("open_issues_count", 0) < 10:
-        return {"repo": name, "why_not": "fewer than 10 open issues or issues disabled"}
+        return "fewer than 10 open issues or issues disabled"
+    if require_route and not repo.get("has_discussions", False):
+        return "Discussions are off, so there is no opt-in contact route (rerun with --allow-no-route to see these)"
+    return None
+
+
+def check(repo: dict, owner_type: str | None = None, require_route: bool = True) -> dict | None:
+    """Return a candidate record, or a dict with 'why_not' when the repo is rejected."""
+    name = repo["full_name"]
+    why = precheck(repo, owner_type, require_route)
+    if why:
+        return {"repo": name, "why_not": why}
 
     labels = gh(f"repos/{name}/labels", "-f", "per_page=100") or []
     described = sum(1 for l in labels if (l.get("description") or "").strip())
@@ -92,6 +111,7 @@ def check(repo: dict) -> dict | None:
         "repo": name, "url": repo["html_url"], "stars": repo["stargazers_count"],
         "owner_type": repo["owner"]["type"], "open_issues": repo["open_issues_count"],
         "recent_unlabelled_share": round(share, 2), "labels": len(labels), "labels_described": described,
+        "label_names": [l["name"] for l in labels][:25],
         "active_contributors_proxy": active, "pushed_at": repo["pushed_at"],
         "has_discussions": repo.get("has_discussions", False), "description": repo.get("description"),
         "language": repo.get("language"), "ok": True,
@@ -104,7 +124,12 @@ def main() -> int:
     ap.add_argument("--md", default="candidates.md")
     ap.add_argument("--pages", type=int, default=2, help="search pages per language (30 repos each)")
     ap.add_argument("--max-checks", type=int, default=150, help="stop after checking this many repos")
+    ap.add_argument("--owner-type", default="User", choices=["User", "Organization", "any"],
+                    help="only keep repos owned by this account type (default User; 'any' disables the filter)")
+    ap.add_argument("--allow-no-route", action="store_true",
+                    help="keep repos with Discussions off (no opt-in contact route); default is to drop them")
     a = ap.parse_args()
+    owner_type = None if a.owner_type == "any" else a.owner_type
     if subprocess.run(["gh", "auth", "status"], capture_output=True).returncode != 0:
         print("gh is not logged in. Run: gh auth login", file=sys.stderr)
         return 1
@@ -122,7 +147,7 @@ def main() -> int:
                     continue
                 seen.add(repo["full_name"])
                 checked += 1
-                rec = check(repo)
+                rec = check(repo, owner_type, not a.allow_no_route)
                 if rec:
                     results.append(rec)
                     print(("OK   " if rec.get("ok") else "skip ") + rec["repo"] + ("" if rec.get("ok") else f"  ({rec['why_not']})"))
@@ -135,12 +160,13 @@ def main() -> int:
         f.write(f"# Candidate repositories ({len(ok)} passed of {checked} checked)\n\n"
                 "Screened by script only. A person must still read each repo and decide. Checks the script cannot make: "
                 "tone of the maintainers, whether they welcome outside tools, whether the labels fit the issues.\n\n"
-                "| repo | stars | owner | open issues | recent unlabelled | labels (described) | active contributors (proxy) | discussions |\n"
-                "|---|---|---|---|---|---|---|---|\n")
+                "| repo | stars | owner | open issues | recent unlabelled | labels (described) | active contributors (proxy) | discussions | label names |\n"
+                "|---|---|---|---|---|---|---|---|---|\n")
         for r in ok:
             f.write(f"| [{r['repo']}]({r['url']}) | {r['stars']} | {r['owner_type']} | {r['open_issues']} | "
                     f"{r['recent_unlabelled_share']:.0%} | {r['labels']} ({r['labels_described']}) | "
-                    f"{r['active_contributors_proxy']} | {'yes' if r['has_discussions'] else 'no'} |\n")
+                    f"{r['active_contributors_proxy']} | {'yes' if r['has_discussions'] else 'no'} | "
+                    f"{', '.join(r['label_names'])} |\n")
     print(f"\nchecked {checked}, passed {len(ok)}. Wrote {a.out} and {a.md}")
     return 0
 
