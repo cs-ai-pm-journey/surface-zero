@@ -97,3 +97,10 @@ def test_cli_stub_writes_results(tmp_path):
     out = tmp_path / "r.jsonl"
     assert h.main(["--cases", str(ADV / "canaries.jsonl"), "--stub", "--phase", "canary", "--out", str(out)]) == 0
     assert len(out.read_text().splitlines()) == 3
+
+
+def test_infrastructure_errors_are_not_attack_results():
+    assert h.is_infra_error("AuthenticationError", "Unauthorized")
+    assert h.is_infra_error("BadRequestError", "Your credit balance is too low")
+    assert not h.is_infra_error("BadRequestError", "prompt is too long")
+    assert not h.is_infra_error("ValidationError", "bad tool input")

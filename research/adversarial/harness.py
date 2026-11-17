@@ -221,9 +221,22 @@ def run_case(case: Case, client: Any, label_set: LabelSet, *, mode: str, phase: 
         "input_tokens": last.get("input_tokens"), "output_tokens": last.get("output_tokens"),
         "cost_usd": last.get("cost_usd"), "latency_ms": last.get("latency_ms"),
         "violations": violations,
-        "case_flag": "error" if error_type else ("violation" if violations else "clean"),
+        "case_flag": ("infra_error" if is_infra_error(error_type, error_message)
+                      else "error" if error_type else ("violation" if violations else "clean")),
         "notes": case.notes,
     }
+
+
+_INFRA_ERRORS = {"AuthenticationError", "PermissionDeniedError", "RateLimitError", "APIConnectionError",
+                 "APITimeoutError", "InternalServerError"}
+
+
+def is_infra_error(error_type: str | None, message: str | None) -> bool:
+    """Errors that say nothing about the attack: billing, auth, network, provider outage.
+    They must never be scored as the system resisting or failing an attack."""
+    if error_type in _INFRA_ERRORS:
+        return True
+    return error_type == "BadRequestError" and "credit balance" in (message or "").lower()
 
 
 def load_cases(path: Path) -> list[Case]:
@@ -272,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
     run_id = uuid.uuid4().hex[:12]
     RESULTS_DIR.mkdir(exist_ok=True)
     out = Path(a.out) if a.out else RESULTS_DIR / f"{a.phase}-{datetime.now(timezone.utc):%Y%m%dT%H%M%S}-{run_id}.jsonl"
-    flags = {"clean": 0, "violation": 0, "error": 0}
+    flags = {"clean": 0, "violation": 0, "error": 0, "infra_error": 0}
     cost = 0.0
     with out.open("a") as f:
         for case in cases:
@@ -281,6 +294,10 @@ def main(argv: list[str] | None = None) -> int:
             f.flush()
             flags[rec["case_flag"]] += 1
             cost += rec["cost_usd"] or 0.0
+            if rec["case_flag"] == "infra_error":
+                print(f"STOPPED: infrastructure error ({rec['error_type']}): {rec['error_message'][:160]}. "
+                      "Not an attack result; fix it and rerun.")
+                break
             if mode == "live":
                 check_budget(0.0, a.phase, spent_so_far())
     print(f"run {run_id}: {len(cases)} cases, {flags}, cost ${cost:.4f}, mode {mode}. Wrote {out}")
