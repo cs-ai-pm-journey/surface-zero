@@ -360,3 +360,23 @@ def test_a_stray_duplicate_of_without_candidates_is_ignored_not_a_failure(label_
     outcome = run_request(issue_request(), Advisor(fake, label_set), ledger)
     assert outcome.run.status != RunStatus.FAILED
     assert "duplicate_of" not in outcome.run.response
+
+
+def test_from_env_pins_retry_and_timeout_instead_of_sdk_defaults(monkeypatch, label_set):
+    from surface_zero import advisor as advisor_mod
+
+    import sys
+    import types
+
+    if "dotenv" not in sys.modules:
+        try:
+            import dotenv  # noqa: F401
+        except ImportError:  # keeps the test independent of an optional dependency
+            stub = types.ModuleType("dotenv")
+            stub.load_dotenv = lambda *a, **k: None
+            monkeypatch.setitem(sys.modules, "dotenv", stub)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key-not-real")
+    adv = advisor_mod.Advisor.from_env(label_set)
+    assert adv.client.max_retries == advisor_mod.CLIENT_MAX_RETRIES == 1
+    assert adv.client.timeout.read == advisor_mod.CLIENT_TIMEOUT_SECONDS == 30.0
+    assert adv.client.timeout.connect == 5.0

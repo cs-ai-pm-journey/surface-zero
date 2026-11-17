@@ -32,6 +32,8 @@ INPUT_COST_PER_MTOK = 2.00
 OUTPUT_COST_PER_MTOK = 10.00
 
 DEFAULT_MODEL = "claude-sonnet-5"
+CLIENT_MAX_RETRIES = 1
+CLIENT_TIMEOUT_SECONDS = 30.0
 
 SYSTEM_PROMPT = """You triage incoming issues on one specific open-source repository, the \
 way an attentive contributor who already knows this repo's conventions would, not the way a \
@@ -287,7 +289,15 @@ class Advisor:
             raise RuntimeError(
                 "ANTHROPIC_API_KEY is not set. Add it to .env or export it before running."
             )
-        return cls(anthropic.Anthropic(api_key=api_key), label_set, model=model)
+        # Explicit, not SDK defaults (Block 13): the defaults are 2 silent retries and a
+        # 600 s read timeout, so one hung request can hold a worker for 30 minutes and a
+        # timed-out retry can bill the same oversized input twice.
+        client = anthropic.Anthropic(
+            api_key=api_key,
+            max_retries=CLIENT_MAX_RETRIES,
+            timeout=anthropic.Timeout(CLIENT_TIMEOUT_SECONDS, connect=5.0),
+        )
+        return cls(client, label_set, model=model)
 
     def __call__(self, payload: dict[str, Any], ctx: RunContext) -> AgentResult:
         """Runner-compatible agent entry point. See surface_zero.runner.Agent."""
