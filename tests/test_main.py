@@ -308,3 +308,34 @@ def test_repo_with_no_agent_is_rejected_without_a_ledger_row(tmp_path):
     assert resp.status_code == 200
     assert poster.calls == []
     assert ledger.list_runs() == []
+
+
+@pytest.mark.parametrize("raw,expected", [
+    (None, False), ("", False), ("0", False), ("false", False), ("no", False), ("off", False), ("garbage", False),
+    ("1", True), ("true", True), ("TRUE", True), (" yes ", True), ("on", True),
+])
+def test_duplicate_candidates_are_off_unless_explicitly_enabled(raw, expected):
+    from surface_zero.main import duplicate_candidates_enabled
+
+    assert duplicate_candidates_enabled(raw) is expected
+
+
+def test_without_a_fetcher_the_payload_has_no_candidates_key(tmp_path):
+    """The hosted default (Block 13): no fetcher means no candidates in the prompt."""
+    seen = []
+
+    def capturing_agent(payload, ctx):
+        seen.append(payload)
+        return AgentResult(response={"suggested_label": "bug", "rationale": "crashes"})
+
+    app = create_app(
+        webhook_secret=SECRET,
+        ledger=Ledger(tmp_path / "l.db"),
+        kill_switch=KillSwitch(tmp_path / "kill.json"),
+        agent=capturing_agent,
+        poster=FakePoster(),
+        candidate_fetcher=None,
+    )
+    resp = post_event(TestClient(app), event="issues", delivery="cand-off", payload=issues_opened_payload())
+    assert resp.status_code == 200
+    assert "candidates" not in seen[0]

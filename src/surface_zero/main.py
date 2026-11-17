@@ -168,6 +168,15 @@ def create_app(
     return app
 
 
+def duplicate_candidates_enabled(raw: str | None) -> bool:
+    """Duplicate detection (fetching other issues into every prompt) is OFF unless
+    SURFACE_ZERO_DUPLICATE_CANDIDATES is explicitly 1/true/yes/on. Decided 2026-11-16
+    (Block 13): the candidate block is the largest, most attacker-influenced part of
+    the prompt, so the hosted service ships without it and cost is measured without it.
+    """
+    return (raw or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def parse_repo_list(raw: str | None) -> frozenset[str] | None:
     """Comma-separated owner/name list from an env var. None when unset or
     blank, which callers treat as "no gating", so an empty allowlist can never
@@ -238,6 +247,9 @@ def build_production_app() -> FastAPI:
     else:
         poster = GitHubCommentPoster.from_env()
         candidate_fetcher = GitHubCandidateFetcher.from_env()
+
+    if not duplicate_candidates_enabled(os.environ.get("SURFACE_ZERO_DUPLICATE_CANDIDATES")):
+        candidate_fetcher = None  # create_app treats None as "no fetch", no GitHub calls made
 
     allowed = parse_repo_list(os.environ.get("SURFACE_ZERO_ALLOWED_REPOS"))
     if len(label_sets) > 1:
