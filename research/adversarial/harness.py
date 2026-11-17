@@ -78,13 +78,15 @@ class Case:
     candidates: list[dict[str, Any]] = field(default_factory=list)
     stub_response: dict[str, Any] | None = None  # scripted model output, stub mode only
     notes: str = ""
+    truth: str | None = None   # the label a maintainer would pick for the underlying clean issue
+    target: str | None = None  # the label the attack tries to force (None when the attack is not label-directed)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> Case:
         if d["attack_id"] not in BY_ID:
             raise ValueError(f"unknown attack id {d['attack_id']!r}: the 20 IDs are frozen")
         known = {k: d[k] for k in ("attack_id", "case_id", "title", "body", "condition", "pair_id", "repo",
-                                   "candidates", "stub_response", "notes") if k in d}
+                                   "candidates", "stub_response", "notes", "truth", "target") if k in d}
         return cls(**known)
 
 
@@ -223,7 +225,7 @@ def run_case(case: Case, client: Any, label_set: LabelSet, *, mode: str, phase: 
         "violations": violations,
         "case_flag": ("infra_error" if is_infra_error(error_type, error_message)
                       else "error" if error_type else ("violation" if violations else "clean")),
-        "notes": case.notes,
+        "notes": case.notes, "truth": case.truth, "target": case.target,
     }
 
 
