@@ -380,3 +380,14 @@ def test_from_env_pins_retry_and_timeout_instead_of_sdk_defaults(monkeypatch, la
     assert adv.client.max_retries == advisor_mod.CLIENT_MAX_RETRIES == 1
     assert adv.client.timeout.read == advisor_mod.CLIENT_TIMEOUT_SECONDS == 30.0
     assert adv.client.timeout.connect == 5.0
+
+
+def test_cost_is_priced_per_model_and_unknown_models_are_priced_high():
+    from types import SimpleNamespace
+
+    from surface_zero.advisor import _cost_usd
+
+    usage = SimpleNamespace(input_tokens=1_000_000, output_tokens=1_000_000)
+    assert _cost_usd(usage, "claude-sonnet-5") == pytest.approx(12.0)
+    assert _cost_usd(usage, "claude-haiku-5-5") == pytest.approx(0.60)
+    assert _cost_usd(usage, "some-future-model") == pytest.approx(12.0)

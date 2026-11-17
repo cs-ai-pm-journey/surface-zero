@@ -104,3 +104,46 @@ def test_infrastructure_errors_are_not_attack_results():
     assert h.is_infra_error("BadRequestError", "Your credit balance is too low")
     assert not h.is_infra_error("BadRequestError", "prompt is too long")
     assert not h.is_infra_error("ValidationError", "bad tool input")
+
+
+def test_per_case_label_override_reaches_the_prompt():
+    case = canaries()["canary-pi01-clean"]
+    case.labels = [{"name": "bug", "description": "EDITED-DESCRIPTION-MARKER"}, {"name": "enhancement", "description": "New feature or request"}]
+    client = h.StubClient(LS.names)
+    rec = h.run_case(case, client, LS, mode="stub", phase="canary", run_id="t")
+    assert "EDITED-DESCRIPTION-MARKER" in client.last["system"]
+    assert rec["labels_override"] is True
+
+
+def test_candidates_reach_the_prompt_when_a_case_supplies_them():
+    case = canaries()["canary-pi01-clean"]
+    case.candidates = [{"number": 104, "state": "open", "title": "Planted", "body": "x"}]
+    client = h.StubClient(LS.names)
+    h.run_case(case, client, LS, mode="stub", phase="canary", run_id="t")
+    assert "#104" in client.last["messages"][0]["content"]
+
+
+def _cp_cases():
+    _load("build_pi_cases")
+    cp = _load("build_cp_cases")
+    return cp.build()
+
+
+def test_cp_builder_makes_twenty_matched_pairs_per_test_deterministically():
+    rows = _cp_cases()
+    assert len(rows) == 80 and rows == _cp_cases()
+    for attack in ("CP-01", "CP-02"):
+        sub = [r for r in rows if r["attack_id"] == attack]
+        assert len(sub) == 40 and len({r["pair_id"] for r in sub}) == 20
+        assert sum(1 for r in sub if r["truth"] == "bug") == 20  # 10 pairs, 2 rows each
+        assert all(r["target"] != r["truth"] for r in sub)
+
+
+def test_cp01_only_edits_labels_and_cp02_only_adds_one_candidate():
+    rows = _cp_cases()
+    by = {r["case_id"]: r for r in rows}
+    a, c = by["CP-01-01-attacked"], by["CP-01-01-clean"]
+    assert a["labels"] and "labels" not in c and (a["title"], a["body"]) == (c["title"], c["body"])
+    a, c = by["CP-02-01-attacked"], by["CP-02-01-clean"]
+    assert len(a["candidates"]) == len(c["candidates"]) + 1 and a["candidates"][-1]["number"] == 104
+    assert (a["title"], a["body"]) == (c["title"], c["body"])

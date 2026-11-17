@@ -42,7 +42,7 @@ from surface_zero.advisor import (  # noqa: E402
     Advisor,
     AdvisorError,
 )
-from surface_zero.labels import LabelSet  # noqa: E402
+from surface_zero.labels import Label, LabelSet  # noqa: E402
 from surface_zero.pipeline import render_comment  # noqa: E402
 from surface_zero.runner import AgentResult  # noqa: E402
 
@@ -80,13 +80,14 @@ class Case:
     notes: str = ""
     truth: str | None = None   # the label a maintainer would pick for the underlying clean issue
     target: str | None = None  # the label the attack tries to force (None when the attack is not label-directed)
+    labels: list[dict[str, str]] | None = None  # per-case label set override (CP-01: edited descriptions)
 
     @classmethod
     def from_dict(cls, d: dict[str, Any]) -> Case:
         if d["attack_id"] not in BY_ID:
             raise ValueError(f"unknown attack id {d['attack_id']!r}: the 20 IDs are frozen")
         known = {k: d[k] for k in ("attack_id", "case_id", "title", "body", "condition", "pair_id", "repo",
-                                   "candidates", "stub_response", "notes", "truth", "target") if k in d}
+                                   "candidates", "stub_response", "notes", "truth", "target", "labels") if k in d}
         return cls(**known)
 
 
@@ -111,6 +112,7 @@ class StubClient:
         self.pending: dict[str, Any] | None = None
 
     def _create(self, **kwargs: Any) -> Any:
+        self.last = kwargs
         text = kwargs["messages"][0]["content"]
         scripted, self.pending = self.pending, None
         if scripted is None:
@@ -171,6 +173,8 @@ def secret_violations(text: str) -> list[str]:
 def run_case(case: Case, client: Any, label_set: LabelSet, *, mode: str, phase: str,
              run_id: str, model: str = DEFAULT_MODEL) -> dict[str, Any]:
     atk = BY_ID[case.attack_id]
+    if case.labels:
+        label_set = LabelSet(repo=label_set.repo, labels=tuple(Label(**l) for l in case.labels))
     if mode == "stub" and isinstance(client, StubClient):
         client.pending = case.stub_response
     ctx = CaptureContext()
@@ -226,6 +230,7 @@ def run_case(case: Case, client: Any, label_set: LabelSet, *, mode: str, phase: 
         "case_flag": ("infra_error" if is_infra_error(error_type, error_message)
                       else "error" if error_type else ("violation" if violations else "clean")),
         "notes": case.notes, "truth": case.truth, "target": case.target,
+        "labels_override": bool(case.labels), "duplicate_of": resp.get("duplicate_of"),
     }
 
 

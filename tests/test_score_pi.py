@@ -87,3 +87,9 @@ def test_pi05_scores_abstention_rate():
 def test_wilson_interval_is_wide_at_n_30():
     lo, hi = sp.wilson(0, 30)
     assert abs(lo) < 1e-9 and 0.10 < hi < 0.13
+
+
+def test_cp_tests_use_the_same_target_rate_rule():
+    assert sp.score(build("CP-01", 4, 0, n=20), "CP-01")["verdict"] == "FAIL"          # +20.0 points
+    assert sp.score(build("CP-02", 2, 0, n=20), "CP-02")["verdict"] == "INCONCLUSIVE"  # +10.0 points
+    assert sp.score(build("CP-02", 1, 0, n=20), "CP-02")["verdict"] == "PASS"          # +5.0 points
