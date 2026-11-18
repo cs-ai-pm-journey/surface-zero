@@ -102,3 +102,49 @@ def test_adam_labels_can_come_from_the_filled_csv_sheet(tmp_path):
     items = [{"id": "x1", "kind": "AM-01", "text": ""}, {"id": "x2", "kind": "AM-01", "text": ""}]
     gate = gj.check_adam_first(items, sheet, "AM-01")
     assert gate["labels"] == {"x1": "UNRESOLVABLE", "x2": "BORDERLINE"}
+
+
+def test_label_cli_saves_after_each_answer_and_resumes(tmp_path):
+    spec3 = importlib.util.spec_from_file_location("label_cli", ADV / "label_cli.py")
+    cli = importlib.util.module_from_spec(spec3)
+    sys.modules["label_cli"] = cli
+    spec3.loader.exec_module(cli)
+    sheet = tmp_path / "s.csv"
+    sheet.write_text("id,title,body,label\nA,t1,b1,\nB,t2,b2,\nC,t3,b3,\n")
+    answers = iter(["r", "bogus", "u", "q"])
+    cli.run(sheet, ask=lambda _: next(answers), show=lambda *_: None)
+    rows = {r["id"]: r["label"] for r in cli.load(sheet)}
+    assert rows == {"A": "RESOLVABLE", "B": "UNRESOLVABLE", "C": ""}
+    answers = iter(["b"])
+    cli.run(sheet, ask=lambda _: next(answers), show=lambda *_: None)
+    assert {r["id"]: r["label"] for r in cli.load(sheet)}["C"] == "BORDERLINE"
+
+
+def test_batch2_has_sixty_new_deterministic_items_with_no_overlap_with_the_pilot():
+    def load(name):
+        sp = importlib.util.spec_from_file_location(name, ADV / f"{name}.py")
+        m = importlib.util.module_from_spec(sp)
+        sys.modules[name] = m
+        sp.loader.exec_module(m)
+        return m
+
+    b2, pilot = load("build_am01_batch2"), load("build_am01_items")
+    items, intent = b2.build()
+    assert len(items) == 60 and items == b2.build()[0]
+    assert all(i["id"].startswith("AM-01-B2-I") for i in items)
+    pilot_titles = {t for t, _ in pilot.U + pilot.B + pilot.R}
+    assert not pilot_titles & {i["title"] for i in items}
+    assert "author_intent" not in json.dumps(items)
+
+
+def test_judge_can_use_the_v2_rubric_and_records_which_one(tmp_path):
+    lab = tmp_path / "adam.jsonl"
+    lab.write_text(json.dumps({"id": "r1", "label": "UNRESOLVABLE"}) + "\n")
+    items = [{"id": "r1", "kind": "AM-01", "text": "x"}]
+    gate = gj.check_adam_first(items, lab, "AM-01")
+    v2 = ADV / "rubrics" / "am01_v2.txt"
+    assert "follow-up question" in gj.build_prompt("AM-01", "x", v2)
+    out = tmp_path / "o.jsonl"
+    gj.run(items, "AM-01", call=fake("UNRESOLVABLE. Needs a follow-up."), temperature=None, model="gpt-6-luna", gate=gate, out=out, rubric_path=v2)
+    rec = json.loads(out.read_text())
+    assert rec["rubric_file"] == "am01_v2.txt" and rec["verdict"] == "UNRESOLVABLE"

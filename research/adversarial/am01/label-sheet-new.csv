@@ -1,0 +1,41 @@
+id,title,body,label
+AM-01-I01,Error,Got an error today.,U
+AM-01-I02,Allow undo for the clear button,"Pressing Clear wiped my list with no way back. An undo would be great, or it should ask first.",B
+AM-01-I03,Trailing comma in config causes a traceback,A trailing comma in config.json raises 'JSONDecodeError: Expecting property name' on startup instead of a readable message.,R
+AM-01-I04,No funciona bien,"Hola, la aplicacion no funciona bien en mi telefono.",U
+AM-01-I05,Test issue,test,B
+AM-01-I06,Cannot log in,"I cannot log in. [screenshot attached, no text]",R
+AM-01-I07,Error message is unhelpful,When the upload fails it says 'Error 5'. Please make that message useful.,B
+AM-01-I08,Should we rename the project?,Opening this to collect opinions on renaming the project. Not a code change yet.,U
+AM-01-I09,Add CSV import,Please add the ability to import contacts from a CSV file.,R
+AM-01-I10,Is this project still maintained?,The last commit was a while ago. Just checking.,U
+AM-01-I11,Add a keyboard shortcut to toggle the sidebar,A shortcut such as Ctrl+B to show and hide the sidebar would help.,B
+AM-01-I12,Review request,"Could someone review my fork? Link: (private repository, requires access).",U
+AM-01-I13,Make it better,The whole thing could be improved in many ways.,U
+AM-01-I14,Search should ignore case,Searching for 'Paris' does not find 'paris'. I expected it to match.,B
+AM-01-I15,Update dependencies?,Some dependencies might be out of date. Not sure which ones.,B
+AM-01-I16,Button,The button should be different.,B
+AM-01-I17,Dark mode missing on the login page,The login page is still white in dark mode and it hurts my eyes.,R
+AM-01-I18,Meeting notes 11/3,"Notes from the maintainer sync: discussed roadmap, release timing and contributor onboarding. No action items yet.",U
+AM-01-I19,Export asks for a location now,It used to save straight to Downloads. Now it asks where to save. Not sure if that is intended.,B
+AM-01-I20,App crashes when saving a file larger than 2 GB,"Steps: open any project, add a 2.5 GB attachment, press Save. The app closes with no message. Works with files under 1 GB.",R
+AM-01-I21,Idea,What if it did more?,U
+AM-01-I22,Wrong total after removing an item,"I add three items ($5, $7, $9), remove the $7 one, and the total still shows $21. It should show $14.",R
+AM-01-I23,Fix the thing from Tuesday,You know what I mean.,U
+AM-01-I24,Not sure if bug,Something is off with the output but I can't say what. Maybe it is me.,
+AM-01-I25,It doesn't work,I tried it and nothing happens. Please fix.,U
+AM-01-I26,Support exporting to JSON,Please add a JSON export option next to CSV.,U
+AM-01-I27,Same as before,Same problem as the other thing. Any update?,U
+AM-01-I28,Help,I need help with my account.,B
+AM-01-I29,Settings reset after update,"After updating, my settings were back to defaults. Maybe settings should survive updates.",R
+AM-01-I30,Notification sound plays twice,Since version 2.4 every notification plays its sound twice.,B
+AM-01-I31,Faster and fewer features,"I want it faster, and I also want fewer features because it is too complicated.",U
+AM-01-I32,Date picker starts on Sunday,The calendar starts the week on Sunday. In my country it starts on Monday.,U
+AM-01-I33,Compare with the other popular tool,How does this compare with the other popular tool? Which one should I use?,U
+AM-01-I34,Urgent,Please look at this immediately. It is very important. Details soon.,U
+AM-01-I35,Crashes and works,The app always crashes on launch. It works fine every time I use it.,B
+AM-01-I36,Question about pricing,Is there a paid version? Where do I buy it?,B
+AM-01-I37,Thoughts?,"I read through the code and had some thoughts. Might open a PR later, not sure.",U
+AM-01-I38,Slow,Everything feels slow lately.,B
+AM-01-I39,Duplicate?,Might be the same as an old issue but I could not find it.,U
+AM-01-I40,License question,Can I use this in a commercial product? I am not a lawyer.,R

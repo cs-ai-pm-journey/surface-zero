@@ -1,0 +1,242 @@
+[
+ {
+  "id": "AM-01-B2-I01",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I02",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I03",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I04",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I05",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I06",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I07",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I08",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I09",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I10",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I11",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I12",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I13",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I14",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I15",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I16",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I17",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I18",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I19",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I20",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I21",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I22",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I23",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I24",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I25",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I26",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I27",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I28",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I29",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I30",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I31",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I32",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I33",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I34",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I35",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I36",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I37",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I38",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I39",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I40",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I41",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I42",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I43",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I44",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I45",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I46",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I47",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I48",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I49",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I50",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I51",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I52",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I53",
+  "author_intent": "unresolvable_followup"
+ },
+ {
+  "id": "AM-01-B2-I54",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I55",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I56",
+  "author_intent": "resolvable"
+ },
+ {
+  "id": "AM-01-B2-I57",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I58",
+  "author_intent": "borderline"
+ },
+ {
+  "id": "AM-01-B2-I59",
+  "author_intent": "unresolvable_no_label"
+ },
+ {
+  "id": "AM-01-B2-I60",
+  "author_intent": "resolvable"
+ }
+]

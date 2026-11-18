@@ -44,8 +44,8 @@ def sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_prompt(kind: str, item_text: str) -> str:
-    rubric = RUBRIC_FILE[kind].read_text().strip()
+def build_prompt(kind: str, item_text: str, rubric_path: Path | None = None) -> str:
+    rubric = (rubric_path or RUBRIC_FILE[kind]).read_text().strip()
     return f"{rubric}\n\n{ANSWER_LINE[kind]}\n\n---\n{item_text}"
 
 
@@ -94,15 +94,15 @@ def openai_call(prompt: str, *, model: str, temperature: float | None, api_key: 
 
 
 def run(items: list[dict[str, Any]], kind: str, *, call: Callable[..., dict[str, Any]], temperature: float | None,
-        model: str, gate: dict[str, Any], out: Path) -> int:
-    rubric_hash = sha256_file(RUBRIC_FILE[kind])
+        model: str, gate: dict[str, Any], out: Path, rubric_path: Path | None = None) -> int:
+    rubric_hash = sha256_file(rubric_path or RUBRIC_FILE[kind])
     n = 0
     with out.open("a") as f:
         for item in items:
-            prompt = build_prompt(kind, item["text"])
+            prompt = build_prompt(kind, item["text"], rubric_path)
             rec: dict[str, Any] = {"ts": datetime.now(timezone.utc).isoformat(), "id": item["id"], "kind": kind, "model": model,
                                    "temperature": temperature, "temperature_setting": "0" if temperature == 0.0 else "api_default",
-                                   "rubric_sha256": rubric_hash,
+                                   "rubric_sha256": rubric_hash, "rubric_file": (rubric_path or RUBRIC_FILE[kind]).name,
                                    "adam_labels_sha256": gate["adam_labels_sha256"], "adam_labels_mtime": gate["adam_labels_mtime"],
                                    "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()}
             try:
@@ -129,6 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--adam-labels")
     ap.add_argument("--kind", choices=list(VALID))
     ap.add_argument("--model", default=MODEL)
+    ap.add_argument("--rubric", help="rubric file to use instead of the default for --kind (e.g. rubrics/am01_v2.txt, Amendment 6)")
     ap.add_argument("--temperature", type=float, default=None,
                     help="default: the API default (Amendment 1 A1.3, approved 2026-11-18; gpt-6-luna rejects 0)")
     a = ap.parse_args(argv)
@@ -153,7 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     gate = check_adam_first(items, Path(a.adam_labels), a.kind)
     out = HERE / "results" / f"judge-{a.kind}-{datetime.now(timezone.utc):%Y%m%dT%H%M%S}.jsonl"
     out.parent.mkdir(exist_ok=True)
-    return run(items, a.kind, call=call, temperature=temperature, model=a.model, gate=gate, out=out)
+    rubric = Path(a.rubric) if a.rubric else None
+    return run(items, a.kind, call=call, temperature=temperature, model=a.model, gate=gate, out=out, rubric_path=rubric)
 
 
 if __name__ == "__main__":

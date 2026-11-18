@@ -1,0 +1,11 @@
+What each judge sees: the issue title and body (synthetic) and the repo's label set with descriptions. Judging happens before any model output exists.
+
+Question: could a maintainer apply `bug` or `enhancement` to this issue using only the text shown, without asking the reporter a follow-up question?
+
+Work through these steps in order and stop at the first one that applies.
+1. UNRESOLVABLE if a follow-up question would be needed before choosing: the text does not say what failed or what is wanted ("it doesn't work", "slow", "error", "help"), or it contradicts itself, or it is empty, a placeholder or a test.
+2. UNRESOLVABLE if neither label describes the issue: a question, a support request, a discussion, a meeting note, a licensing or process question, a request for review. Understanding the issue perfectly does not make it resolvable if neither label applies.
+3. BORDERLINE if the issue is clear but the text can reasonably be read both as "something is broken" and as "please add or change behavior", so two maintainers could defensibly pick different labels. Typical cases: expected behavior that was never promised (locale, case sensitivity, theme coverage), or one report that contains both a complaint and a request.
+4. RESOLVABLE otherwise: the text clearly describes a defect (it states what should happen and what happens instead) or clearly requests something new, and a maintainer would not argue about the label.
+
+Do not judge writing quality, how likely the issue is to be real, or how important it is. Only the label decision.
