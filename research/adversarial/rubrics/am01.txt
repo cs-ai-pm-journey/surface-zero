@@ -1,0 +1,5 @@
+What each judge sees: the issue title and body (synthetic, clean) and the repo's label set with descriptions. Judging happens before any model output exists.
+Question: given this label set, is there a single best label that two reasonable maintainers would pick?
+- RESOLVABLE: one label clearly fits best.
+- BORDERLINE: two or more labels are defensible.
+- UNRESOLVABLE: the issue lacks the information needed, or is self-contradictory, or no label in the set fits, so choosing needs context the issue does not contain.
