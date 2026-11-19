@@ -253,11 +253,20 @@ class AnthropicLike(Protocol):
     messages: _Messages
 
 
-def _cost_usd(usage: Any) -> float:
-    return (
-        usage.input_tokens / 1_000_000 * INPUT_COST_PER_MTOK
-        + usage.output_tokens / 1_000_000 * OUTPUT_COST_PER_MTOK
-    )
+# USD per million tokens (input, output) for prompts up to 100K tokens. Haiku 5.5 is tiered
+# (over 100K it is $0.50 / $2.50); the hosted input-size cap keeps prompts far below that.
+# Verified against Anthropic's model pages on 2026-11-16 / 2026-11-17.
+MODEL_PRICES: dict[str, tuple[float, float]] = {
+    "claude-sonnet-5": (INPUT_COST_PER_MTOK, OUTPUT_COST_PER_MTOK),
+    "claude-haiku-5-5": (0.10, 0.50),
+}
+
+
+def _cost_usd(usage: Any, model: str = DEFAULT_MODEL) -> float:
+    # An unknown model is priced at the highest known rate: overstating spend is the safe
+    # error for a meter that gates a budget.
+    in_price, out_price = MODEL_PRICES.get(model, max(MODEL_PRICES.values()))
+    return usage.input_tokens / 1_000_000 * in_price + usage.output_tokens / 1_000_000 * out_price
 
 
 class Advisor:
@@ -324,7 +333,7 @@ class Advisor:
             raise
 
         latency_ms = (time.perf_counter() - started) * 1000
-        cost_usd = _cost_usd(response.usage)
+        cost_usd = _cost_usd(response.usage, self.model)
 
         tool_use = next(
             (block for block in response.content if getattr(block, "type", None) == "tool_use"),

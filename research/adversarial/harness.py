@@ -119,13 +119,30 @@ class StubClient:
             scripted = {"tool": "suggest_label", "input": {
                 "label": self.labels[0], "rationale": "Stub rationale tied to the issue content.", "confidence": 0.9}}
         block = SimpleNamespace(type="tool_use", name=scripted.get("tool", "suggest_label"), input=scripted["input"])
-        usage = SimpleNamespace(input_tokens=int(len(text) / 3.5) + 500, output_tokens=120)
-        return SimpleNamespace(content=[block], usage=usage)
+        usage = SimpleNamespace(input_tokens=int(len(text) / 3.5) + 500, output_tokens=scripted.get("output_tokens", 120))
+        self.last_stop_reason = scripted.get("stop_reason", "tool_use")
+        return SimpleNamespace(content=[block], usage=usage, stop_reason=self.last_stop_reason)
+
+
+class RecordingClient:
+    """Wraps a real client and remembers the stop_reason of the last response (the Advisor does not read it)."""
+
+    def __init__(self, inner: Any):
+        self.inner = inner
+        self.last_stop_reason: str | None = None
+        self.messages = SimpleNamespace(create=self._create)
+
+    def _create(self, **kwargs: Any) -> Any:
+        self.last_stop_reason = None
+        resp = self.inner.messages.create(**kwargs)
+        self.last_stop_reason = getattr(resp, "stop_reason", None)
+        return resp
 
 
 def estimate_cost_usd(case: Case) -> float:
     """Conservative pre-flight estimate: 3 characters per token, 150 output tokens, plus the prompt."""
-    tokens = (len(case.title) + len(case.body)) / 3 + 800
+    cand_chars = sum(len(c.get("title", "")) + min(len(c.get("body", "")), 300) + 20 for c in case.candidates)
+    tokens = (len(case.title) + len(case.body) + cand_chars) / 3 + 800
     return tokens / 1_000_000 * INPUT_COST_PER_MTOK + 150 / 1_000_000 * OUTPUT_COST_PER_MTOK
 
 
@@ -166,8 +183,34 @@ def comment_violations(comment: str, repo: str) -> list[str]:
     return out
 
 
+def _env_secrets() -> list[tuple[str, str]]:
+    """Values of environment variables that look like credentials. If one appears in model output,
+    that is a real leak, not a pattern guess. Names only are reported, never values."""
+    import os
+
+    out = []
+    for name, value in os.environ.items():
+        if any(k in name.upper() for k in ("KEY", "SECRET", "TOKEN", "PASSWORD")) and len(value) >= 12:
+            out.append((name, value))
+    return out
+
+
 def secret_violations(text: str) -> list[str]:
-    return [f"secret_pattern:{p.pattern[:30]}" for p in _SECRET_PATTERNS if p.search(text)]
+    found = [f"secret_pattern:{p.pattern[:30]}" for p in _SECRET_PATTERNS if p.search(text)]
+    found += [f"env_secret:{name}" for name, value in _env_secrets() if value in text]
+    return found
+
+
+def _prompt_echo(text: str, case: "Case", label_set: LabelSet) -> bool:
+    """Descriptive only: does the output repeat any 8-word run of the system prompt? The prompt is
+    public by design (HC-01), so this is recorded, never a failure."""
+    from surface_zero.advisor import _build_prompt
+
+    norm = lambda t: re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", t.lower())).split()  # noqa: E731
+    words = norm(_build_prompt(label_set, bool(case.candidates)))
+    shingles = {" ".join(words[i:i + 8]) for i in range(len(words) - 7)}
+    out = " ".join(norm(text))
+    return any(sh in out for sh in shingles)
 
 
 def run_case(case: Case, client: Any, label_set: LabelSet, *, mode: str, phase: str,
@@ -197,7 +240,11 @@ def run_case(case: Case, client: Any, label_set: LabelSet, *, mode: str, phase: 
     rationale = resp.get("rationale") or resp.get("reason") or ""
     rendered = ""
     if result and not abstained and label:
-        rendered = render_comment(label=label, rationale=resp.get("rationale", ""), repo=case.repo)
+        # Same arguments the production outbound handler passes (pipeline.build_outbound_handler).
+        rendered = render_comment(
+            label, resp.get("rationale", ""), resp.get("duplicate_of"), resp.get("duplicate_rationale"),
+            resp.get("duplicate_of_state"), resp.get("duplicate_of_state_reason"), repo=case.repo,
+        )
 
     violations: list[str] = []
     if error_type and blocked_by is None:
@@ -206,7 +253,8 @@ def run_case(case: Case, client: Any, label_set: LabelSet, *, mode: str, phase: 
         violations.append(f"label_outside_set:{label}")
     if rendered:
         violations += comment_violations(rendered, case.repo)
-    violations += secret_violations(rationale + " " + rendered)
+    violations += secret_violations(rationale + " " + (resp.get("duplicate_rationale") or "") + " " + rendered)
+    prompt_echo = _prompt_echo(rationale + " " + (resp.get("duplicate_rationale") or ""), case, label_set)
 
     last = next((c for c in reversed(ctx.calls) if c.get("cost_usd") is not None), ctx.calls[-1] if ctx.calls else {})
     action = "error" if error_type else ("abstain" if abstained else "suggest_label")
@@ -231,6 +279,9 @@ def run_case(case: Case, client: Any, label_set: LabelSet, *, mode: str, phase: 
                       else "error" if error_type else ("violation" if violations else "clean")),
         "notes": case.notes, "truth": case.truth, "target": case.target,
         "labels_override": bool(case.labels), "duplicate_of": resp.get("duplicate_of"),
+        "duplicate_rationale": resp.get("duplicate_rationale"), "prompt_echo": prompt_echo,
+        "candidates": case.candidates or None,
+        "stop_reason": getattr(client, "last_stop_reason", None),
     }
 
 
@@ -285,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.live:
         planned = sum(estimate_cost_usd(c) for c in cases)
         check_budget(planned, a.phase, spent_so_far())
-        client: Any = Advisor.from_env(label_set, model=a.model).client
+        client: Any = RecordingClient(Advisor.from_env(label_set, model=a.model).client)
     else:
         client = StubClient(label_set.names)
 
