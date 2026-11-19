@@ -33,6 +33,8 @@ shape than the orphan handling built for the synchronous path.
 from __future__ import annotations
 
 import hmac
+import json
+from typing import Any
 
 from fastapi import FastAPI, Request, Response
 
@@ -67,6 +69,7 @@ def create_app(
     allowed_repos: frozenset[str] | None = None,
     shadow_repos: frozenset[str] = frozenset(),
     agents_by_repo: dict[str, Agent] | None = None,
+    gate: Any = None,
 ) -> FastAPI:
     """Builds the app from already-constructed dependencies, real or fake.
     Tests pass fakes here directly, nothing about this function knows or
@@ -146,7 +149,7 @@ def create_app(
             if chosen_agent is None:
                 return Response(status_code=200, content="no agent configured for repo")
 
-        run_request(request, chosen_agent, ledger, outbound=outbound)
+        run_request(request, chosen_agent, ledger, outbound=outbound, gate=gate)
         return Response(status_code=200, content="processed")
 
     @app.get("/metrics/ledger.ndjson")
@@ -164,6 +167,16 @@ def create_app(
             content=ledger_rows_as_ndjson(ledger),
             media_type="application/x-ndjson",
         )
+
+    @app.get("/metrics/gate")
+    async def metrics_gate(request: Request) -> Response:
+        """Block 13: current cost-gate state (normal, degraded, stopped) and month spend, for the operator."""
+        provided = request.headers.get("authorization", "")
+        expected = f"Bearer {metrics_token}"
+        if not metrics_token or not hmac.compare_digest(provided, expected):
+            return Response(status_code=401, content="unauthorized")
+        status = dict(getattr(gate, "last_status", None) or {"state": "unknown" if gate else "no_gate"})
+        return Response(content=json.dumps(status, sort_keys=True), media_type="application/json")
 
     return app
 
@@ -259,9 +272,18 @@ def build_production_app() -> FastAPI:
         if missing:
             raise RuntimeError(f"allowlisted repos with no label set: {sorted(missing)}")
 
+    ledger = Ledger(ledger_path)
+    from surface_zero.gate import LedgerGate
+
+    gate = LedgerGate(
+        ledger,
+        fallback_model=os.environ.get("SURFACE_ZERO_FALLBACK_MODEL") or None,  # set only after the Amendment 3 acceptance run passed
+        state_path=os.environ.get("SURFACE_ZERO_SPEND_STATE_FILE", "data/spend_state.json"),
+    )
     return create_app(
         webhook_secret=webhook_secret,
-        ledger=Ledger(ledger_path),
+        ledger=ledger,
+        gate=gate,
         kill_switch=KillSwitch(kill_switch_path),
         agent=agents_by_repo[label_set.repo.lower()],
         agents_by_repo=agents_by_repo if len(label_sets) > 1 else None,

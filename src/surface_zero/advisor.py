@@ -331,10 +331,11 @@ class Advisor:
         import time
 
         started = time.perf_counter()
+        model = getattr(ctx, "model_override", None) or self.model  # the cost gate may route to the fallback model
         with_duplicates = _has_candidates(payload)
         try:
             response = self.client.messages.create(
-                model=self.model,
+                model=model,
                 max_tokens=400,
                 system=_build_prompt(self.label_set, with_duplicates),
                 tools=_tools(self.label_set, with_duplicates),
@@ -343,7 +344,7 @@ class Advisor:
             )
         except Exception as exc:  # noqa: BLE001 - the failed call itself must reach the ledger
             ctx.record_llm_call(
-                model=self.model,
+                model=model,
                 latency_ms=(time.perf_counter() - started) * 1000,
                 error_type=type(exc).__name__,
                 error_message=str(exc),
@@ -351,14 +352,14 @@ class Advisor:
             raise
 
         latency_ms = (time.perf_counter() - started) * 1000
-        cost_usd = _cost_usd(response.usage, self.model)
+        cost_usd = _cost_usd(response.usage, model)
 
         # Block 13 (DW-02): a call cut off at max_tokens is never trusted, even when its
         # required fields happen to be present (a rationale cut mid-sentence would be posted).
         # The money for the call is already spent, so the call is ledgered with its cost first.
         if getattr(response, "stop_reason", None) == "max_tokens":
             ctx.record_llm_call(
-                model=self.model,
+                model=model,
                 latency_ms=latency_ms,
                 input_tokens=response.usage.input_tokens,
                 output_tokens=response.usage.output_tokens,
@@ -374,7 +375,7 @@ class Advisor:
         )
         if tool_use is None:
             ctx.record_llm_call(
-                model=self.model,
+                model=model,
                 latency_ms=latency_ms,
                 input_tokens=response.usage.input_tokens,
                 output_tokens=response.usage.output_tokens,
@@ -385,7 +386,7 @@ class Advisor:
             raise AdvisorError("model did not call a tool, forced tool_choice was not honored")
 
         ctx.record_llm_call(
-            model=self.model,
+            model=model,
             latency_ms=latency_ms,
             input_tokens=response.usage.input_tokens,
             output_tokens=response.usage.output_tokens,

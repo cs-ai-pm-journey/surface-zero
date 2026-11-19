@@ -54,6 +54,9 @@ class RunContext:
     def __init__(self, ledger: Ledger, run_id: str):
         self._ledger = ledger
         self.run_id = run_id
+        # Set by the cost gate (Block 13): which model to use instead of the agent's default, and why.
+        self.model_override: str | None = None
+        self.model_reason: str | None = None
 
     def record_llm_call(
         self,
@@ -75,6 +78,7 @@ class RunContext:
             cost_usd=cost_usd,
             error_type=error_type,
             error_message=error_message,
+            model_reason=self.model_reason,
         )
 
 
@@ -103,6 +107,7 @@ def run_request(
     agent: Agent,
     ledger: Ledger,
     outbound: OutboundHandler | None = None,
+    gate: Any = None,
 ) -> RunOutcome:
     record, created = ledger.begin_run(
         idempotency_key=request.idempotency_key,
@@ -116,6 +121,27 @@ def run_request(
 
     ctx = RunContext(ledger, record.run_id)
     started = time.perf_counter()
+
+    if gate is not None:
+        # Block 13 cost gate: after the run is recorded (so a refusal is visible and idempotent), before any model call.
+        # A gate that raises fails closed.
+        try:
+            decision = gate.check(request)
+        except Exception as exc:  # noqa: BLE001
+            from surface_zero.gate import GateDecision, GateState
+
+            decision = GateDecision(allow=False, state=GateState.STOPPED, reason=f"gate_error:{type(exc).__name__}")
+        if not decision.allow:
+            finished = ledger.finish_run(
+                record.run_id,
+                status=RunStatus.REFUSED,
+                latency_ms=(time.perf_counter() - started) * 1000,
+                response={"refused": decision.reason, "gate_state": decision.state.value},
+                outbound_action=OutboundAction.NONE,
+            )
+            return RunOutcome(run=finished, duplicate=False)
+        ctx.model_override, ctx.model_reason = decision.model, decision.model_reason
+
     try:
         result = agent(request.payload, ctx)
     except Exception as exc:  # noqa: BLE001 - every failure must reach the ledger

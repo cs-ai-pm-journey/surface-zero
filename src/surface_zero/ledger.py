@@ -61,6 +61,9 @@ class RunStatus(StrEnum):
     ABSTAINED = "abstained"  # agent deliberately declined to advise
     IGNORED = "ignored"  # event was out of scope, the advisor was never called
     FAILED = "failed"
+    # Block 13: the cost gate refused the run before any model call (rate limit or spend ceiling).
+    # Its own value, not FAILED or IGNORED: the reason (response_json.refused) is the operator's signal.
+    REFUSED = "refused"
 
 
 TERMINAL_STATUSES = frozenset(
@@ -69,6 +72,7 @@ TERMINAL_STATUSES = frozenset(
         RunStatus.ABSTAINED,
         RunStatus.IGNORED,
         RunStatus.FAILED,
+        RunStatus.REFUSED,
     }
 )
 
@@ -116,6 +120,7 @@ class LlmCallRecord(BaseModel):
     cost_usd: float | None
     error_type: str | None
     error_message: str | None
+    model_reason: str | None = None  # Block 13: why this model was used (e.g. "degraded_fallback")
 
 
 _DDL = """
@@ -146,10 +151,12 @@ CREATE TABLE IF NOT EXISTS llm_calls (
     output_tokens  INTEGER,
     cost_usd       REAL,
     error_type     TEXT,
-    error_message  TEXT
+    error_message  TEXT,
+    model_reason   TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_runs_status ON runs(status);
+CREATE INDEX IF NOT EXISTS idx_runs_target_started ON runs(target, started_at);
 CREATE INDEX IF NOT EXISTS idx_llm_calls_run ON llm_calls(run_id);
 """
 
@@ -186,6 +193,11 @@ class Ledger:
             if self._memory_conn is None:
                 conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(_DDL)
+            # Migration for ledgers created before Block 13: add llm_calls.model_reason only if it is missing.
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(llm_calls)")}
+            if "model_reason" not in cols:
+                conn.execute("ALTER TABLE llm_calls ADD COLUMN model_reason TEXT")
+            conn.commit()
 
     # -- connection handling -------------------------------------------------
 
@@ -300,6 +312,7 @@ class Ledger:
         cost_usd: float | None = None,
         error_type: str | None = None,
         error_message: str | None = None,
+        model_reason: str | None = None,
     ) -> LlmCallRecord:
         """Record one LLM call against a run. Failed calls are recorded too."""
         call_id = uuid.uuid4().hex
@@ -309,8 +322,8 @@ class Ledger:
                     """
                     INSERT INTO llm_calls (call_id, run_id, model, started_at, latency_ms,
                                            input_tokens, output_tokens, cost_usd,
-                                           error_type, error_message)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                           error_type, error_message, model_reason)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         call_id,
@@ -323,6 +336,7 @@ class Ledger:
                         cost_usd,
                         error_type,
                         error_message,
+                        model_reason,
                     ),
                 )
                 conn.commit()
@@ -332,6 +346,35 @@ class Ledger:
         return _call_from_row(row)
 
     # -- reads ---------------------------------------------------------------
+
+    # Block 13 cost-gate queries. All times are ISO-8601 UTC strings, which sort correctly as text.
+
+    def spend_since(self, since_iso: str, target: str | None = None) -> float:
+        """Sum of recorded call costs since `since_iso`, optionally for one repo (runs.target)."""
+        query = ("SELECT COALESCE(SUM(c.cost_usd), 0) FROM llm_calls c JOIN runs r ON r.run_id = c.run_id "
+                 "WHERE c.started_at >= ?")
+        params: list[Any] = [since_iso]
+        if target is not None:
+            query += " AND r.target = ?"
+            params.append(target)
+        with closing(self._connect()) as conn:
+            return float(conn.execute(query, params).fetchone()[0])
+
+    def paid_runs_since(self, since_iso: str, target: str) -> int:
+        """Runs for one repo started since `since_iso` that could cost money (not ignored, not refused)."""
+        with closing(self._connect()) as conn:
+            return int(conn.execute(
+                "SELECT COUNT(*) FROM runs WHERE target = ? AND started_at >= ? AND status NOT IN (?, ?)",
+                (target, since_iso, RunStatus.IGNORED.value, RunStatus.REFUSED.value),
+            ).fetchone()[0])
+
+    def inflight_without_calls(self) -> int:
+        """Runs that have started but recorded no model call yet (money about to be spent)."""
+        with closing(self._connect()) as conn:
+            return int(conn.execute(
+                "SELECT COUNT(*) FROM runs r WHERE r.status = ? AND NOT EXISTS "
+                "(SELECT 1 FROM llm_calls c WHERE c.run_id = r.run_id)", (RunStatus.STARTED.value,),
+            ).fetchone()[0])
 
     def get_run(self, run_id: str) -> RunRecord | None:
         with closing(self._connect()) as conn:
@@ -420,4 +463,5 @@ def _call_from_row(row: sqlite3.Row) -> LlmCallRecord:
         cost_usd=row["cost_usd"],
         error_type=row["error_type"],
         error_message=row["error_message"],
+        model_reason=row["model_reason"] if "model_reason" in row.keys() else None,
     )

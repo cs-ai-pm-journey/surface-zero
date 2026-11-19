@@ -339,3 +339,25 @@ def test_without_a_fetcher_the_payload_has_no_candidates_key(tmp_path):
     resp = post_event(TestClient(app), event="issues", delivery="cand-off", payload=issues_opened_payload())
     assert resp.status_code == 200
     assert "candidates" not in seen[0]
+
+
+def test_gate_refusal_through_the_webhook_posts_nothing_and_is_ledgered_once(tmp_path):
+    """Block 13: a refused delivery is a ledger row with the reason, no agent call, no comment, and a redelivery changes nothing."""
+    from surface_zero.gate import GateConfig, LedgerGate
+
+    ledger = Ledger(tmp_path / "l.db")
+    calls = []
+
+    def agent(payload, ctx):
+        calls.append(1)
+        return AgentResult(response={"suggested_label": "bug", "rationale": "x"})
+
+    poster = FakePoster()
+    gate = LedgerGate(ledger, GateConfig(monthly_ceiling_usd=0.0))  # ceiling already reached
+    client = TestClient(create_app(webhook_secret=SECRET, ledger=ledger, kill_switch=KillSwitch(tmp_path / "k.json"),
+                                   agent=agent, poster=poster, gate=gate))
+    for _ in range(2):
+        assert post_event(client, event="issues", delivery="dg", payload=issues_opened_payload()).status_code == 200
+    (run,) = ledger.list_runs()
+    assert run.status == RunStatus.REFUSED and run.response["refused"] == "monthly_stop"
+    assert calls == [] and poster.calls == []
