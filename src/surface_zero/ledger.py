@@ -368,6 +368,18 @@ class Ledger:
                 (target, since_iso, RunStatus.IGNORED.value, RunStatus.REFUSED.value),
             ).fetchone()[0])
 
+    def outcome_counts_since(self, since_iso: str, target: str) -> dict[str, int]:
+        """Valid advisor outcomes for one repo since `since_iso`: {"succeeded": n, "abstained": m}.
+        Failed, ignored, refused and in-flight runs are not outcomes and are not counted."""
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                "SELECT status, COUNT(*) FROM runs WHERE target = ? AND started_at >= ? AND status IN (?, ?) GROUP BY status",
+                (target, since_iso, RunStatus.SUCCEEDED.value, RunStatus.ABSTAINED.value),
+            ).fetchall()
+        counts = {RunStatus.SUCCEEDED.value: 0, RunStatus.ABSTAINED.value: 0}
+        counts.update({r[0]: int(r[1]) for r in rows})
+        return counts
+
     def inflight_without_calls(self) -> int:
         """Runs that have started but recorded no model call yet (money about to be spent)."""
         with closing(self._connect()) as conn:

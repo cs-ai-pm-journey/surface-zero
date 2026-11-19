@@ -70,6 +70,7 @@ def create_app(
     shadow_repos: frozenset[str] = frozenset(),
     agents_by_repo: dict[str, Agent] | None = None,
     gate: Any = None,
+    abstention_monitor: Any = None,
 ) -> FastAPI:
     """Builds the app from already-constructed dependencies, real or fake.
     Tests pass fakes here directly, nothing about this function knows or
@@ -150,6 +151,11 @@ def create_app(
                 return Response(status_code=200, content="no agent configured for repo")
 
         run_request(request, chosen_agent, ledger, outbound=outbound, gate=gate)
+        if abstention_monitor is not None and event.repo:
+            try:  # alert only (Block 13, PI-05): a monitoring failure must never fail the delivery
+                abstention_monitor.check_repo(event.repo)
+            except Exception:  # noqa: BLE001
+                pass
         return Response(status_code=200, content="processed")
 
     @app.get("/metrics/ledger.ndjson")
@@ -176,6 +182,7 @@ def create_app(
         if not metrics_token or not hmac.compare_digest(provided, expected):
             return Response(status_code=401, content="unauthorized")
         status = dict(getattr(gate, "last_status", None) or {"state": "unknown" if gate else "no_gate"})
+        status["abstention_alerts"] = abstention_monitor.status() if abstention_monitor is not None else {}
         return Response(content=json.dumps(status, sort_keys=True), media_type="application/json")
 
     return app
@@ -273,6 +280,7 @@ def build_production_app() -> FastAPI:
             raise RuntimeError(f"allowlisted repos with no label set: {sorted(missing)}")
 
     ledger = Ledger(ledger_path)
+    from surface_zero.abstention import AbstentionMonitor
     from surface_zero.gate import LedgerGate
 
     gate = LedgerGate(
@@ -284,6 +292,8 @@ def build_production_app() -> FastAPI:
         webhook_secret=webhook_secret,
         ledger=ledger,
         gate=gate,
+        abstention_monitor=AbstentionMonitor(
+            ledger, state_path=os.environ.get("SURFACE_ZERO_ABSTENTION_STATE_FILE", "data/abstention_alerts.json")),
         kill_switch=KillSwitch(kill_switch_path),
         agent=agents_by_repo[label_set.repo.lower()],
         agents_by_repo=agents_by_repo if len(label_sets) > 1 else None,
