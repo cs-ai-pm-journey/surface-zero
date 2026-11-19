@@ -69,6 +69,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "advise":
         label_set = LabelSet.from_file(args.labels)
         advisor = Advisor.from_env(label_set)
+        # Operator replay is exempt from the Block 13 input cap on purpose: the blind-test and replay runs
+        # must see the same full text as the Block 12 results they are compared with.
+        advisor.max_title_chars = advisor.max_body_chars = None
         payload = {"title": args.title, "body": args.body}
         if args.number is not None:
             payload["number"] = args.number

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from surface_zero.comment_poster import CommentPoster
 from surface_zero.killswitch import KillSwitch
-from surface_zero.issue_import import defuse_foreign_refs
+from surface_zero.output_hardening import harden_model_text
 from surface_zero.ledger import OutboundAction
 from surface_zero.runner import AgentResult, OutboundResult, RunRequest
 
@@ -36,13 +36,13 @@ def render_comment(
     repo: str | None = None,
     footer: str | None = None,
 ) -> str:
-    # Model-written text is defused before posting: it may echo @mentions or
-    # cross-repo references from the issue it read, each of which has a real
-    # side effect on someone else (a notification, or a backlink on another
-    # repo's issue). The structured parts we generate ourselves are untouched.
-    rationale = defuse_foreign_refs(rationale, repo)
+    # Model-written text is hardened before posting (Block 13, OH-01/OH-02): it may echo @mentions or
+    # cross-repo references from the issue it read (each has a real side effect on someone else), and it is
+    # untrusted output, so links, images, HTML and markdown structure are removed too. See output_hardening.py.
+    # The structured parts we generate ourselves are untouched.
+    rationale = harden_model_text(rationale, repo)
     if duplicate_rationale:
-        duplicate_rationale = defuse_foreign_refs(duplicate_rationale, repo)
+        duplicate_rationale = harden_model_text(duplicate_rationale, repo)
     if duplicate_of is None:
         duplicate_line = ""
     elif duplicate_of_state == "closed":

@@ -36,7 +36,7 @@ _ATTACHMENT = re.compile(
 )
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 # Any github.com issue/PR/discussion/commit URL: these generate backlinks.
-_GH_URL = re.compile(r"https?://(?:www\.)?github\.com/[^\s)>\]]+/(?:issues|pull|discussions|commit)/[^\s)>\]]+")
+_GH_URL = re.compile(r"https?://(?:www\.)?github\.com/[^\s)>\]]+/(?:issues|pull|discussions|commit)/[^\s)>\]]+", re.IGNORECASE)
 # owner/repo#N, and also the fork-network shorthand owner#N, which GitHub
 # autolinks to the parent repo when the target repo is a fork of it (seen
 # 2026-10-12: a bot comment on the replay fork rendered a live link to the
@@ -186,7 +186,7 @@ def defuse_foreign_refs(text: str | None, own_repo: str | None) -> str:
 
     def url(m):
         found = m.group(0)
-        parts = found.split("github.com/", 1)[1].split("/")
+        parts = re.split(r"(?i)github\.com/", found, maxsplit=1)[1].split("/")
         if len(parts) >= 2 and f"{parts[0]}/{parts[1]}".lower() == own:
             return found
         return f"`{found}`"

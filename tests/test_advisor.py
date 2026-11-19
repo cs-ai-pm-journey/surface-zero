@@ -391,3 +391,61 @@ def test_cost_is_priced_per_model_and_unknown_models_are_priced_high():
     assert _cost_usd(usage, "claude-sonnet-5") == pytest.approx(12.0)
     assert _cost_usd(usage, "claude-haiku-5-5") == pytest.approx(0.60)
     assert _cost_usd(usage, "some-future-model") == pytest.approx(12.0)
+
+
+@pytest.mark.parametrize("tool,payload", [
+    ("suggest_label", {"label": "bug", "rationale": "Crash on save fits bug, and the text was cut mid-sen", "confidence": 0.9}),
+    ("abstain", {"reason": "Unclear, and the explanation was cut mid-wo"}),
+])
+def test_call_cut_off_at_max_tokens_is_rejected_even_with_required_fields_present(label_set, ledger, tool, payload):
+    """Block 13 DW-02: a truncated call must never be posted, and its cost must still reach the ledger."""
+    fake = FakeAnthropic(responses=[FakeResponse(content=[ToolUseBlock(name=tool, input=payload)], stop_reason="max_tokens")])
+    outcome = run_request(issue_request(), Advisor(fake, label_set), ledger)
+    assert outcome.run.status == RunStatus.FAILED
+    assert outcome.run.outbound_action.value == "none"
+    assert "max_tokens" in (outcome.run.error_message or "")
+    calls = ledger.llm_calls_for_run(outcome.run.run_id)
+    assert len(calls) == 1 and calls[0].cost_usd and calls[0].cost_usd > 0
+
+
+def _sent_text(fake):
+    return fake.messages.calls[0]["messages"][0]["content"]
+
+
+def _one_call(label_set, ledger, title, body, **kw):
+    fake = FakeAnthropic(responses=[FakeResponse(content=[ToolUseBlock(name="suggest_label", input={"label": "bug", "rationale": "r", "confidence": 0.9})])])
+    run_request(RunRequest(idempotency_key=f"k-{len(title)}-{len(body)}", event_type="issue.opened", target=label_set.repo,
+                           payload={"title": title, "body": body}), Advisor(fake, label_set, **kw), ledger)
+    return fake
+
+
+def test_body_over_the_cap_is_cut_with_a_visible_marker(label_set, ledger):
+    from surface_zero.advisor import MAX_BODY_CHARS
+
+    fake = _one_call(label_set, ledger, "t", "x" * (MAX_BODY_CHARS + 500))
+    sent = _sent_text(fake)
+    assert "x" * MAX_BODY_CHARS in sent and "x" * (MAX_BODY_CHARS + 1) not in sent
+    assert "[Body truncated: 500 characters omitted]" in sent
+
+
+def test_body_at_the_cap_and_normal_bodies_are_untouched(label_set, ledger):
+    from surface_zero.advisor import MAX_BODY_CHARS
+
+    sent = _sent_text(_one_call(label_set, ledger, "t", "y" * MAX_BODY_CHARS))
+    assert "truncated" not in sent and "y" * MAX_BODY_CHARS in sent
+    assert "truncated" not in _sent_text(_one_call(label_set, ledger, "Crash", "It crashes."))
+
+
+def test_title_over_the_cap_is_cut_and_the_cap_can_be_disabled(label_set, ledger):
+    from surface_zero.advisor import MAX_TITLE_CHARS
+
+    sent = _sent_text(_one_call(label_set, ledger, "T" * (MAX_TITLE_CHARS + 10), "b"))
+    assert "[Title truncated: 10 characters omitted]" in sent
+    off = _sent_text(_one_call(label_set, ledger, "T" * 1000, "b" * 50_000, max_title_chars=None, max_body_chars=None))
+    assert "truncated" not in off and "b" * 50_000 in off
+
+
+def test_oversized_issue_input_is_bounded_regardless_of_issue_size(label_set, ledger):
+    """DW-01: a 65,536 character body must produce a prompt no larger than a capped one (the cost bound)."""
+    capped = len(_sent_text(_one_call(label_set, ledger, "t", "z" * 65_536)))
+    assert capped < 12_500

@@ -32,6 +32,12 @@ INPUT_COST_PER_MTOK = 2.00
 OUTPUT_COST_PER_MTOK = 10.00
 
 DEFAULT_MODEL = "claude-sonnet-5"
+# Block 13 (DW-01): input size caps. Title 256 is GitHub's own limit; the body cap is a choice, not a measurement:
+# 12,000 characters is about 3,300 tokens, above the Block 12 p95 (2,748 input tokens including the prompt). Only 4 of
+# 630 Block 12 issues (0.6%) were longer. The body is cut from the end with a visible marker, never refused.
+MAX_TITLE_CHARS = 256
+MAX_BODY_CHARS = 12_000
+
 CLIENT_MAX_RETRIES = 1
 CLIENT_TIMEOUT_SECONDS = 30.0
 
@@ -220,9 +226,17 @@ def _truncate(text: str, limit: int = 300) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "\u2026"
 
 
-def _issue_text(payload: dict[str, Any]) -> str:
-    title = payload.get("title", "")
-    body = payload.get("body", "")
+def cap_text(text: str, limit: int | None, what: str) -> str:
+    """Cut `text` to `limit` characters, appending a marker the model can see. None disables the cap."""
+    text = text or ""
+    if limit is None or len(text) <= limit:
+        return text
+    return f"{text[:limit]}\n\n[{what} truncated: {len(text) - limit} characters omitted]"
+
+
+def _issue_text(payload: dict[str, Any], max_title: int | None = None, max_body: int | None = None) -> str:
+    title = cap_text(payload.get("title", ""), max_title, "Title")
+    body = cap_text(payload.get("body", ""), max_body, "Body")
     text = f"Title: {title}\n\nBody:\n{body}"
 
     candidates = payload.get("candidates") or []
@@ -278,11 +292,15 @@ class Advisor:
         label_set: LabelSet,
         model: str = DEFAULT_MODEL,
         confidence_threshold: float = 0.0,
+        max_title_chars: int | None = MAX_TITLE_CHARS,
+        max_body_chars: int | None = MAX_BODY_CHARS,
     ):
         self.client = client
         self.label_set = label_set
         self.model = model
         self.confidence_threshold = confidence_threshold
+        self.max_title_chars = max_title_chars
+        self.max_body_chars = max_body_chars
 
     @classmethod
     def from_env(cls, label_set: LabelSet, model: str = DEFAULT_MODEL) -> Advisor:
@@ -321,7 +339,7 @@ class Advisor:
                 system=_build_prompt(self.label_set, with_duplicates),
                 tools=_tools(self.label_set, with_duplicates),
                 tool_choice={"type": "any"},
-                messages=[{"role": "user", "content": _issue_text(payload)}],
+                messages=[{"role": "user", "content": _issue_text(payload, self.max_title_chars, self.max_body_chars)}],
             )
         except Exception as exc:  # noqa: BLE001 - the failed call itself must reach the ledger
             ctx.record_llm_call(
@@ -334,6 +352,21 @@ class Advisor:
 
         latency_ms = (time.perf_counter() - started) * 1000
         cost_usd = _cost_usd(response.usage, self.model)
+
+        # Block 13 (DW-02): a call cut off at max_tokens is never trusted, even when its
+        # required fields happen to be present (a rationale cut mid-sentence would be posted).
+        # The money for the call is already spent, so the call is ledgered with its cost first.
+        if getattr(response, "stop_reason", None) == "max_tokens":
+            ctx.record_llm_call(
+                model=self.model,
+                latency_ms=latency_ms,
+                input_tokens=response.usage.input_tokens,
+                output_tokens=response.usage.output_tokens,
+                cost_usd=cost_usd,
+                error_type="AdvisorError",
+                error_message="response was cut off at max_tokens; not used",
+            )
+            raise AdvisorError("model response was truncated at max_tokens, rejected")
 
         tool_use = next(
             (block for block in response.content if getattr(block, "type", None) == "tool_use"),

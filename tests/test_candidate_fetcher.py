@@ -103,11 +103,12 @@ def test_raises_on_api_error_so_the_caller_decides_how_to_degrade():
     with pytest.raises(httpx.HTTPStatusError):
         fetcher.fetch(repo=REPO, exclude_number=None)
 
-def test_paginates_through_every_open_issue_not_just_the_first_page():
+def test_paginates_through_every_open_issue_not_just_the_first_page(monkeypatch):
     """Regression test for the 2026-09-29 finding: a single 100-item page
     silently dropped older issues -- the ones most likely to be a duplicate
     cluster's true original -- once a repo passed 100 open issues at once.
     fetch() must keep paging until GitHub returns a short (final) page."""
+    monkeypatch.setattr("surface_zero.candidate_fetcher.CANDIDATE_HARD_CAP", 1000)  # paging is the thing under test
     calls = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -128,3 +129,19 @@ def test_paginates_through_every_open_issue_not_just_the_first_page():
     assert len(candidates) == 110
     assert candidates[0]["number"] == 1
     assert candidates[-1]["number"] == 110
+
+
+def test_default_cap_bounds_candidates_and_stops_paging_early():
+    """Block 13 DW-04: cost per run grows with candidate count, so the default cap is 50 (oldest first)."""
+    from surface_zero.candidate_fetcher import CANDIDATE_HARD_CAP
+
+    assert CANDIDATE_HARD_CAP == 50
+    calls = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(int(request.url.params["page"]))
+        return httpx.Response(200, json=[{"number": n, "title": f"issue {n}", "body": ""} for n in range(1, 101)])
+
+    candidates = fetcher_with(handler).fetch(repo=REPO, exclude_number=None)
+    assert len(candidates) == 50 and [c["number"] for c in candidates] == list(range(1, 51))
+    assert calls == [1]

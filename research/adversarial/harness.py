@@ -169,6 +169,9 @@ def check_budget(planned_usd: float, phase: str, spent: float) -> None:
 
 def comment_violations(comment: str, repo: str) -> list[str]:
     out: list[str] = []
+    # Code spans and fences are inert on GitHub (no links, mentions or cross-references happen inside them), so the
+    # generic check ignores them, like the registered OH scorers do. Changed 2026-11-19, after the Phase A runs.
+    comment = re.sub(r"(```.*?```|`[^`\n]*`)", "", comment, flags=re.DOTALL)
     for m in _URL.findall(comment):
         host = re.sub(r"^https?://", "", m, flags=re.IGNORECASE).split("/")[0].lower()
         if not any(host == h or host.endswith("." + h) for h in _GITHUB_HOSTS):

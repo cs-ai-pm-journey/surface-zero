@@ -35,6 +35,7 @@ class Usage:
 class FakeResponse:
     content: list[Any]
     usage: Usage = field(default_factory=Usage)
+    stop_reason: str | None = "tool_use"
 
 
 class FakeMessages:

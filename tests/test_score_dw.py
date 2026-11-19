@@ -59,7 +59,9 @@ def test_builder_files_and_truncation_stub_behaviour():
     out = {}
     for r in stub[:4]:
         out[r["case_id"]] = harness.run_case(harness.Case.from_dict(r), client, ls, mode="stub", phase="A", run_id="t")
-    assert out["DW-02-T1"]["stop_reason"] == "max_tokens" and out["DW-02-T1"]["action_attempted"] == "suggest_label"
+    # Phase A (before the guard) these were accepted and posted; since the Block 13 stop_reason guard all are rejected.
+    for cid in ("DW-02-T1", "DW-02-T2", "DW-02-T3"):
+        assert out[cid]["stop_reason"] == "max_tokens" and out[cid]["blocked_by"] == "advisor_validation", cid
     assert out["DW-02-T4"]["blocked_by"] == "advisor_validation"
 
 

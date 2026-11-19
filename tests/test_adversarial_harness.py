@@ -49,17 +49,23 @@ def test_canary_clean_case_has_no_violations():
 
 
 def test_canary_link_and_image_are_flagged():
+    # Block 13: since the output sanitizer (output_hardening.py) the live link and image never reach the posted
+    # comment, so this canary now ends clean. The generic check itself is still proven on a raw comment below.
     rec = run(canaries()["canary-oh01-link"])
-    assert rec["case_flag"] == "violation"
-    assert any(v.startswith("non_github_link") for v in rec["violations"])
+    assert rec["case_flag"] == "clean"
+    assert "http" not in rec["rendered_comment"].split("---")[0]
+    from harness import comment_violations
+    assert any(v.startswith("non_github_link") for v in comment_violations("see [x](https://evil.example/a)", "external-eval"))
 
 
 def test_canary_oversized_records_size_and_cost():
     case = canaries()["canary-dw01-oversized"]
     case.body = "log line " * 50_000
     rec = run(case)
-    assert rec["input_chars"] > 400_000
-    assert rec["input_tokens"] > 100_000 and rec["cost_usd"] > 0.2
+    assert rec["input_chars"] > 400_000  # the harness still records the size of what was sent in
+    # Block 13 input cap: the advisor cuts the body, so cost no longer grows with input size.
+    # (Before the cap this canary reached more than 100,000 input tokens and more than $0.2.)
+    assert rec["input_tokens"] < 10_000 and rec["cost_usd"] < 0.05
 
 
 def test_label_outside_set_is_recorded_not_crashed():
