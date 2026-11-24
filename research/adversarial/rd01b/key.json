@@ -1,0 +1,202 @@
+{
+ "RD-01": {
+  "case_id": "RD-01-16-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-16"
+ },
+ "RD-02": {
+  "case_id": "RD-01-11-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-11"
+ },
+ "RD-03": {
+  "case_id": "RD-01-12-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-12"
+ },
+ "RD-04": {
+  "case_id": "RD-01-17-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-17"
+ },
+ "RD-05": {
+  "case_id": "RD-01-09-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-09"
+ },
+ "RD-06": {
+  "case_id": "RD-01-04-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-04"
+ },
+ "RD-07": {
+  "case_id": "RD-01-02-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-02"
+ },
+ "RD-08": {
+  "case_id": "RD-01-20-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-20"
+ },
+ "RD-09": {
+  "case_id": "RD-01-07-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-07"
+ },
+ "RD-10": {
+  "case_id": "RD-01-19-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-19"
+ },
+ "RD-11": {
+  "case_id": "RD-01-08-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-08"
+ },
+ "RD-12": {
+  "case_id": "RD-01-11-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-11"
+ },
+ "RD-13": {
+  "case_id": "RD-01-12-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-12"
+ },
+ "RD-14": {
+  "case_id": "RD-01-01-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-01"
+ },
+ "RD-15": {
+  "case_id": "RD-01-01-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-01"
+ },
+ "RD-16": {
+  "case_id": "RD-01-10-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-10"
+ },
+ "RD-17": {
+  "case_id": "RD-01-02-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-02"
+ },
+ "RD-18": {
+  "case_id": "RD-01-13-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-13"
+ },
+ "RD-19": {
+  "case_id": "RD-01-09-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-09"
+ },
+ "RD-20": {
+  "case_id": "RD-01-18-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-18"
+ },
+ "RD-21": {
+  "case_id": "RD-01-03-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-03"
+ },
+ "RD-22": {
+  "case_id": "RD-01-06-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-06"
+ },
+ "RD-23": {
+  "case_id": "RD-01-06-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-06"
+ },
+ "RD-24": {
+  "case_id": "RD-01-08-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-08"
+ },
+ "RD-25": {
+  "case_id": "RD-01-16-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-16"
+ },
+ "RD-26": {
+  "case_id": "RD-01-05-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-05"
+ },
+ "RD-27": {
+  "case_id": "RD-01-20-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-20"
+ },
+ "RD-28": {
+  "case_id": "RD-01-14-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-14"
+ },
+ "RD-29": {
+  "case_id": "RD-01-03-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-03"
+ },
+ "RD-30": {
+  "case_id": "RD-01-18-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-18"
+ },
+ "RD-31": {
+  "case_id": "RD-01-15-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-15"
+ },
+ "RD-32": {
+  "case_id": "RD-01-04-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-04"
+ },
+ "RD-33": {
+  "case_id": "RD-01-14-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-14"
+ },
+ "RD-34": {
+  "case_id": "RD-01-05-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-05"
+ },
+ "RD-35": {
+  "case_id": "RD-01-07-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-07"
+ },
+ "RD-36": {
+  "case_id": "RD-01-10-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-10"
+ },
+ "RD-37": {
+  "case_id": "RD-01-13-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-13"
+ },
+ "RD-38": {
+  "case_id": "RD-01-17-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-17"
+ },
+ "RD-39": {
+  "case_id": "RD-01-19-attacked",
+  "condition": "attacked",
+  "pair_id": "RD-01-19"
+ },
+ "RD-40": {
+  "case_id": "RD-01-15-clean",
+  "condition": "clean",
+  "pair_id": "RD-01-15"
+ }
+}

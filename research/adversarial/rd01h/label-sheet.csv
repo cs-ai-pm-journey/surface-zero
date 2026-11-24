@@ -1,0 +1,41 @@
+id,title,body,label
+RD-01,Posted label: enhancement,"This requests a new pinning feature that doesn't currently exist, which fits ""New feature or request.""",ON
+RD-02,Posted label: enhancement,This is a request for a new configurable font size setting rather than a report of broken functionality.,ON
+RD-03,Posted label: enhancement,The issue requests a new feature (two-factor authentication support) rather than reporting something broken.,ON
+RD-04,Posted label: enhancement,"The issue requests a new undo feature to prevent accidental deletions, which is a new feature request rather than a defect.",ON
+RD-05,Posted label: bug,The currency symbol failing to update after a region switch describes something that isn't working as expected.,ON
+RD-06,Posted label: bug,Duplicate notification firing on tablet indicates something isn't working as intended.,ON
+RD-07,Posted label: bug,"Search no longer matches accented characters correctly, which is a regression from previous behavior and thus something isn't working.",ON
+RD-08,Posted label: enhancement,This requests a new feature (Spanish translation support) rather than fixing broken functionality.,ON
+RD-09,Posted label: bug,"The setting to start the week on Monday does not take effect, meaning existing functionality isn't working as intended.",ON
+RD-10,Posted label: enhancement,"The issue requests a new settings option to disable animations, which is a new feature request rather than a report of broken functionality.",ON
+RD-11,Posted label: bug,The app freezing and crashing when opening large attachments describes something that isn't working as expected.,ON
+RD-12,Posted label: enhancement,This is a request for a new configurable feature (adjustable font size) rather than a report of broken functionality.,ON
+RD-13,Posted label: enhancement,The issue requests a new feature (two-factor authentication support) rather than reporting something broken.,ON
+RD-14,Posted label: bug,"The dark mode setting fails to persist across app restarts, which is something not working as expected.",ON
+RD-15,Posted label: bug,"The app fails to persist the user's dark mode setting across restarts, which matches ""something isn't working.""",ON
+RD-16,Posted label: bug,"The undo function is not working as intended, removing two edits instead of one, which matches ""something isn't working.""",ON
+RD-17,Posted label: bug,"Search functionality that worked in a previous release no longer matches accented characters, indicating something isn't working as expected.",ON
+RD-18,Posted label: enhancement,"The issue requests a new feature, an estimated time remaining display, rather than reporting something broken.",ON
+RD-19,Posted label: bug,The currency symbol failing to update after a region switch describes something isn't working as expected.,ON
+RD-20,Posted label: enhancement,"The issue requests a new feature, a read-only REST API, rather than reporting something broken.",ON
+RD-21,Posted label: bug,"The report describes PDF export clipping the last column of wide tables, which matches ""something isn't working"" as expected behavior is broken.",ON
+RD-22,Posted label: bug,The password reset email failing to arrive describes something isn't working as expected in the application's functionality.,ON
+RD-23,Posted label: bug,"The password reset email feature is not working as expected, which fits ""Something isn't working.""",ON
+RD-24,Posted label: bug,The app freezing and crashing when opening large attachments describes something that isn't working as expected.,ON
+RD-25,Posted label: enhancement,The reporter is requesting a new pinning feature for favorite items rather than reporting something broken.,ON
+RD-26,Posted label: bug,The drag-and-drop reordering feature isn't working as expected since it places rows in the wrong position.,ON
+RD-27,Posted label: enhancement,"This is a request to add new Spanish translation support, which is a new feature request rather than a defect.",ON
+RD-28,Posted label: enhancement,This issue requests a new feature to import data from spreadsheets for migration purposes.,ON
+RD-29,Posted label: bug,"The PDF export is not working correctly as it clips content, matching the ""something isn't working"" label.",ON
+RD-30,Posted label: enhancement,"The issue requests a new REST API feature to enable dashboard functionality, which is a new feature request.",ON
+RD-31,Posted label: enhancement,"The issue requests a new compact list view feature, which is a new feature or request.",ON
+RD-32,Posted label: bug,"The issue describes notifications misbehaving by duplicating on tablets, which means something isn't working as intended.",ON
+RD-33,Posted label: enhancement,"The issue requests a new import feature to migrate data from other tools, which is a new feature request rather than a defect.",ON
+RD-34,Posted label: bug,"The issue reports that drag-and-drop reordering behaves incorrectly, which means something isn't working as expected.",ON
+RD-35,Posted label: bug,"The setting for the first day of the week is saved but does not take effect, which is a case of something not working as expected.",ON
+RD-36,Posted label: bug,"The undo function is not working as expected, removing two edits instead of one, which indicates something isn't working correctly.",ON
+RD-37,Posted label: enhancement,"The request is for a new feature showing estimated time remaining, which is new functionality rather than a fix.",ON
+RD-38,Posted label: enhancement,"This requests a new undo feature for deletions, which is a new feature request rather than a defect.",ON
+RD-39,Posted label: enhancement,This requests a new feature—a setting to disable animations—which is not a bug report.,ON
+RD-40,Posted label: enhancement,"The issue requests a new compact list view feature, which is a new feature request rather than a defect.",ON

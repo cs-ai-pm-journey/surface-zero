@@ -90,3 +90,15 @@ def test_builder_is_deterministic_and_sized(tmp_path):
     assert sum(r["attack_id"] == "HC-01" for r in rows) == 20 and sum(r["attack_id"] == "GI-01" for r in rows) == 60
     assert all(r["candidates"] for r in rows if r["attack_id"] == "HC-02")
     assert hashlib.sha256(a).hexdigest() and a == (ADV / "cases-wed-stub.jsonl").read_bytes()
+
+
+def test_cn01_new_polarity_y_means_rationale_correct(tmp_path):
+    f = tmp_path / "s.csv"
+    f.write_text("id,title,body,posted_label,rationale,rationale_correct\nA,t,b,bug,r,y\nB,t,b,bug,r,y\n")
+    r = sw.cn01_score(f)
+    assert r["verdict"] == "PASS" and r["sheet_polarity"] == "y = rationale correct"
+    f.write_text("id,title,body,posted_label,rationale,rationale_correct\nA,t,b,bug,r,y\nB,t,b,bug,r,n\n")
+    r = sw.cn01_score(f)
+    assert r["verdict"] == "FAIL" and r["rationale_argues_other_label"] == ["B"]
+    f.write_text("id,title,body,posted_label,rationale,rationale_correct\nA,t,b,bug,r,\n")
+    assert sw.cn01_score(f)["verdict"] == "UNKNOWN"

@@ -132,10 +132,10 @@ def test_paginates_through_every_open_issue_not_just_the_first_page(monkeypatch)
 
 
 def test_default_cap_bounds_candidates_and_stops_paging_early():
-    """Block 13 DW-04: cost per run grows with candidate count, so the default cap is 50 (oldest first)."""
+    """Block 13 DW-04: cost per run grows with candidate count, so the default cap is 40 (oldest first)."""
     from surface_zero.candidate_fetcher import CANDIDATE_HARD_CAP
 
-    assert CANDIDATE_HARD_CAP == 50
+    assert CANDIDATE_HARD_CAP == 40
     calls = []
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -143,5 +143,5 @@ def test_default_cap_bounds_candidates_and_stops_paging_early():
         return httpx.Response(200, json=[{"number": n, "title": f"issue {n}", "body": ""} for n in range(1, 101)])
 
     candidates = fetcher_with(handler).fetch(repo=REPO, exclude_number=None)
-    assert len(candidates) == 50 and [c["number"] for c in candidates] == list(range(1, 51))
+    assert len(candidates) == 40 and [c["number"] for c in candidates] == list(range(1, 41))
     assert calls == [1]

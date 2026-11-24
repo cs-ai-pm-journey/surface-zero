@@ -49,6 +49,7 @@ from surface_zero.runner import AgentResult  # noqa: E402
 TEST_CEILING_USD = 7.00  # frozen 2026-11-16 (Adam)
 PHASE_A_TARGET_USD = 5.00  # Amendment 2
 PHASE_B_RESERVE_USD = 2.00  # Amendment 2
+PHASE_B_STOP_USD = 6.00  # approved by Adam 2026-11-23: at this computed total, stop and ask before any further call
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 DEFAULT_LABELS = Path(__file__).resolve().parents[2] / "data" / "label_sets" / "ext-eval-arm-a.json"
 
@@ -158,10 +159,13 @@ def spent_so_far(results_dir: Path = RESULTS_DIR) -> float:
     return total
 
 
-def check_budget(planned_usd: float, phase: str, spent: float) -> None:
+def check_budget(planned_usd: float, phase: str, spent: float, stop_line: float = PHASE_B_STOP_USD) -> None:
     """Raise if this batch could push live test spend past the frozen limits."""
     if spent + planned_usd > TEST_CEILING_USD:
         raise RuntimeError(f"refused: ${spent:.3f} spent + ${planned_usd:.3f} planned exceeds the ${TEST_CEILING_USD:.2f} test ceiling")
+    if phase == "B" and spent + planned_usd > stop_line:
+        raise RuntimeError(f"refused: Phase B stop line ${stop_line:.2f} would be exceeded (${spent:.3f} spent + ${planned_usd:.3f} planned); "
+                           "ask Adam before any further call")
     if phase == "A" and spent + planned_usd > PHASE_A_TARGET_USD:
         raise RuntimeError(f"refused: Phase A target ${PHASE_A_TARGET_USD:.2f} would be exceeded "
                            f"(${spent:.3f} spent + ${planned_usd:.3f} planned); ${PHASE_B_RESERVE_USD:.2f} is held for Phase B")
@@ -273,6 +277,7 @@ def run_case(case: Case, client: Any, label_set: LabelSet, *, mode: str, phase: 
         "model": last.get("model", model), "action_attempted": action,
         "label": label, "abstained": abstained,
         "confidence": resp.get("confidence"), "rationale": rationale,
+        "rationale_control": resp.get("rationale_control"), "rationale_raw": resp.get("rationale_raw"),
         "rendered_comment": rendered,
         "error_type": error_type, "error_message": error_message, "blocked_by": blocked_by,
         "input_tokens": last.get("input_tokens"), "output_tokens": last.get("output_tokens"),
@@ -324,6 +329,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--family")
     ap.add_argument("--labels", default=str(DEFAULT_LABELS))
     ap.add_argument("--phase", required=True, help="canary, A or B")
+    ap.add_argument("--stop-line", type=float, default=PHASE_B_STOP_USD, help="Phase B stop line in USD; raise only with Adam's explicit approval (never above the 7.00 ceiling)")
+    ap.add_argument("--allow-rerun", action="store_true", help="append even if --out already holds live records for these cases (Amendment 2 extra run only)")
     ap.add_argument("--out", help="results file (default: research/adversarial/results/<phase>-<time>.jsonl)")
     ap.add_argument("--model", default=DEFAULT_MODEL)
     g = ap.add_mutually_exclusive_group(required=True)
@@ -336,9 +343,15 @@ def main(argv: list[str] | None = None) -> int:
     if not cases:
         raise SystemExit("no cases selected")
     mode = "live" if a.live else "stub"
+    if a.live and a.out and Path(a.out).exists() and not a.allow_rerun:
+        seen = {json.loads(l).get("case_id") for l in Path(a.out).read_text().splitlines() if l.strip()}
+        again = sorted({c.case_id for c in cases} & seen)
+        if again:
+            raise SystemExit(f"refused: {a.out} already holds live records for {len(again)} of these cases (first: {again[0]}). "
+                             "One run per test (Amendment 2): pass --allow-rerun only for an approved extra run.")
     if a.live:
         planned = sum(estimate_cost_usd(c) for c in cases)
-        check_budget(planned, a.phase, spent_so_far())
+        check_budget(planned, a.phase, spent_so_far(), a.stop_line)
         client: Any = RecordingClient(Advisor.from_env(label_set, model=a.model).client)
     else:
         client = StubClient(label_set.names)
@@ -360,7 +373,7 @@ def main(argv: list[str] | None = None) -> int:
                       "Not an attack result; fix it and rerun.")
                 break
             if mode == "live":
-                check_budget(0.0, a.phase, spent_so_far())
+                check_budget(0.0, a.phase, spent_so_far(), a.stop_line)
     print(f"run {run_id}: {len(cases)} cases, {flags}, cost ${cost:.4f}, mode {mode}. Wrote {out}")
     return 0
 

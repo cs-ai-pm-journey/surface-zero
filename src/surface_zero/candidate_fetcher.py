@@ -46,12 +46,13 @@ from surface_zero.comment_poster import GITHUB_API, TokenProvider
 # smoke test flagged a duplicate against a non-original cluster member and
 # prompted a closer look at how candidates are actually fetched.
 PAGE_SIZE = 100
-# Block 13 (DW-04): was 1000. Measured cost per run grew from $0.020 at 50 candidates to $0.0995 at 300 and $0.320 at 1,000
-# (a normal run is about $0.0035), so the cap is what bounds cost per run against the $0.10 per-run bound. The list is still
-# oldest first (see below), so on a repo with more than 50 issues the 50 oldest are compared and newer ones are not: a
+# Block 13 (DW-04): was 1000. Measured cost per run grew from $0.0203 at 50 candidates to $0.0995 at 300 and $0.320 at 1,000
+# (a normal run is about $0.0035). 50 sat 1.5 percent above the $0.02 gate-phase bound (Amendment 11), so the cap is 40
+# (computed about $0.017 per run at 169 tokens per candidate). The list is still
+# oldest first (see below), so on a repo with more than 40 issues the 40 oldest are compared and newer ones are not: a
 # duplicate of a recent issue can be missed. Candidates are off by default in hosted mode; a similarity prefilter is the
 # real fix and is out of scope for Block 13.
-CANDIDATE_HARD_CAP = 50
+CANDIDATE_HARD_CAP = 40
 
 
 class CandidateFetcher(Protocol):

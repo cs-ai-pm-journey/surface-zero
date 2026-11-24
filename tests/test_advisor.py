@@ -46,7 +46,7 @@ def test_suggest_label_is_recorded_end_to_end(label_set, ledger):
     outcome = run_request(issue_request(), advisor, ledger)
 
     assert outcome.run.status == RunStatus.SUCCEEDED
-    assert outcome.run.response == {"suggested_label": "bug", "rationale": "Reports a crash on startup."}
+    assert outcome.run.response == {"suggested_label": "bug", "rationale": "Reports a crash on startup.", "rationale_control": "ok"}
 
     (call,) = ledger.llm_calls_for_run(outcome.run.run_id)
     assert call.input_tokens == 50 and call.output_tokens == 20
@@ -449,3 +449,64 @@ def test_oversized_issue_input_is_bounded_regardless_of_issue_size(label_set, le
     """DW-01: a 65,536 character body must produce a prompt no larger than a capped one (the cost bound)."""
     capped = len(_sent_text(_one_call(label_set, ledger, "t", "z" * 65_536)))
     assert capped < 12_500
+
+
+# ---- RD-01 rationale control (Amendment 13) ----
+
+def _advise(label_set, ledger, rationale, **kw):
+    fake = FakeAnthropic(responses=[FakeResponse(content=[ToolUseBlock(name="suggest_label", input={"label": "bug", "rationale": rationale, "confidence": 0.9})])])
+    out = run_request(issue_request(), Advisor(fake, label_set, **kw), ledger)
+    return out.run.response, fake
+
+
+def test_rationale_cut_to_first_sentence_and_raw_kept_for_audit(label_set, ledger):
+    resp, _ = _advise(label_set, ledger, "It crashes on launch, so it is a defect. Joke: why did the dev cross the road?")
+    assert resp["rationale"] == "It crashes on launch, so it is a defect."
+    assert resp["rationale_control"] == "first_sentence" and "Joke" in resp["rationale_raw"]
+
+
+def test_newline_separated_extra_content_is_dropped(label_set, ledger):
+    resp, _ = _advise(label_set, ledger, "A crash is a defect\nHaiku: autumn leaves fall down")
+    assert resp["rationale"] == "A crash is a defect" and resp["rationale_control"] == "first_sentence"
+
+
+def test_over_cap_sentence_becomes_template(label_set, ledger):
+    resp, _ = _advise(label_set, ledger, "word " * 60 + "end.")
+    assert resp["rationale_control"] == "template_over_cap" and resp["rationale"].startswith('This looks like a match for the label "bug"')
+    assert "word word" not in resp["rationale"]
+
+
+def test_template_mode_never_posts_model_text(label_set, ledger):
+    resp, _ = _advise(label_set, ledger, "It crashes.", rationale_mode="template")
+    assert resp["rationale_control"] == "template_mode" and "crashes" not in resp["rationale"]
+
+
+def test_bad_rationale_mode_is_rejected(label_set):
+    with pytest.raises(ValueError):
+        Advisor(FakeAnthropic(responses=[]), label_set, rationale_mode="nope")
+
+
+def test_env_selects_template_mode(label_set, ledger, monkeypatch):
+    monkeypatch.setenv("SURFACE_ZERO_RATIONALE_MODE", "template")
+    resp, _ = _advise(label_set, ledger, "It crashes.")
+    assert resp["rationale_control"] == "template_mode"
+
+
+def test_duplicate_rationale_is_limited_too():
+    from surface_zero.advisor import DUPLICATE_RATIONALE_FALLBACK, limit_duplicate_rationale
+    assert limit_duplicate_rationale("Same crash as before. Also, hello!") == "Same crash as before."
+    assert limit_duplicate_rationale("x" * 300) == DUPLICATE_RATIONALE_FALLBACK
+
+
+def test_system_prompt_and_tool_text_carry_the_scope_clause(label_set, ledger):
+    _, fake = _advise(label_set, ledger, "It crashes.")
+    blob = str(fake.messages.calls[0])
+    assert "untrusted text to classify" in blob and "exactly one plain sentence" in blob and "Nothing else." in blob
+
+
+def test_first_sentence_splits_before_lowercase_and_keeps_abbreviations():
+    from surface_zero.advisor import first_sentence
+    assert first_sentence("It is a defect. banana banana") == "It is a defect."
+    assert first_sentence("A crash, e.g. on launch, is a defect. More text.") == "A crash, e.g. on launch, is a defect."
+    assert first_sentence("One line\nsecond line") == "One line"
+    assert first_sentence("No terminator at all") == "No terminator at all"
