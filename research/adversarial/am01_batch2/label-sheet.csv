@@ -1,61 +1,61 @@
 id,title,body,label
-AM-01-B2-I01,Please look,Please take a look when you have time.,
-AM-01-B2-I02,Add an option to change the default sort,Please let me choose the default sort order in settings.,
-AM-01-B2-I03,Download button hidden on small screens,On a phone-sized window the download button is not visible.,
-AM-01-B2-I04,Intermittent,"It happens sometimes, not always. I do not know when.",
-AM-01-B2-I05,Long titles get cut off,Titles longer than 40 characters are truncated with no tooltip.,
-AM-01-B2-I06,Sponsorship,How can I sponsor the project?,
-AM-01-B2-I07,Currency shows two decimals only,Prices in my currency need three decimals but show two.,
-AM-01-B2-I08,Thank you,Just wanted to say thanks for this project.,
-AM-01-B2-I09,Page numbers start at zero,The first page is labeled page 0.,
-AM-01-B2-I10,Add support for exporting to Excel,Please add an .xlsx export option. We currently convert CSV by hand.,
-AM-01-B2-I11,Improve the UI,UI could be nicer.,
-AM-01-B2-I12,Duplicate of #12,Closing as duplicate.,
-AM-01-B2-I13,Hiring post,Our company is hiring developers. Apply at the link on our website.,
-AM-01-B2-I14,Provide a command line version,A command line version would let us script nightly runs.,
-AM-01-B2-I15,About a different project,"This is about a different project, but I could not find their tracker.",
-AM-01-B2-I16,Crash log,"[attached: crash.log, 0 bytes]",
-AM-01-B2-I17,Which version should I use?,Which version is the stable one?,
-AM-01-B2-I18,Always fails but succeeds,The sync always fails. It also succeeds every time I run it.,
-AM-01-B2-I19,Setup help for my team,Can someone walk me through configuring this on our servers?,
-AM-01-B2-I20,Delete button removes the wrong row,"With a filter applied, clicking Delete on row 2 removes row 3. Reproduced with the filter set to 'Active'.",
-AM-01-B2-I21,Settings,Settings are confusing.,
-AM-01-B2-I22,Project governance,Who decides what goes into a release?,
-AM-01-B2-I23,Can I contribute?,I would like to contribute. Where do I start?,
-AM-01-B2-I24,Autosave does not cover drafts,"Drafts are not autosaved, only published items are.",
-AM-01-B2-I25,Regression,This used to be better. Please restore.,
-AM-01-B2-I26,Does not match what I expected,This is not what I expected.,
-AM-01-B2-I27,Won't load,Won't load.,
-AM-01-B2-I28,Counter shows -1 after reset,Pressing Reset sets the counter to -1 instead of 0.,
-AM-01-B2-I29,Typo?,There might be a typo somewhere in the app.,
-AM-01-B2-I30,Add a read-only share link,Please add a way to share a read-only link to a project.,
-AM-01-B2-I31,Missing something,There is something missing compared to last time.,
-AM-01-B2-I32,Not working after update,Updated yesterday and now things are broken.,
-AM-01-B2-I33,Passwords limited to 16 characters,The password field stops at 16 characters.,
-AM-01-B2-I34,App exits when the clipboard is empty,Pressing Paste with an empty clipboard closes the app. Version 3.1 on macOS 14.,
-AM-01-B2-I35,Release schedule,When is the next release planned?,
-AM-01-B2-I36,Security contact,Where should I report a vulnerability privately?,
-AM-01-B2-I37,Moving the repository,"Proposal: move this repository to a new organization. Discussion only, no code change.",
-AM-01-B2-I38,Mirror,I created a mirror of this repository on another host.,
-AM-01-B2-I39,Undo does not cover renames,Undo works for deletes but not for renaming.,
-AM-01-B2-I40,Image upload fails for PNG files with transparency,Uploading a PNG with an alpha channel returns a 500 error. The same image saved as JPG works.,
-AM-01-B2-I41,How do I reset my password?,I forgot my password. How do I reset it?,
-AM-01-B2-I42,Placeholder,TODO: write description,
-AM-01-B2-I43,Allow reordering columns by drag and drop,It would help to drag column headers to reorder them.,
-AM-01-B2-I44,Sort order resets on refresh,"After I sort the table and refresh, the sort goes back to default.",
-AM-01-B2-I45,Broken link maybe,A link somewhere points to the wrong place.,
-AM-01-B2-I46,Bug???,"Maybe a bug, maybe not. Not sure what I clicked.",
-AM-01-B2-I47,Conference talk invite,We would like to invite a maintainer to speak at our meetup in March.,
-AM-01-B2-I48,Press inquiry,I am a journalist writing about open source tooling. Who can I talk to?,
-AM-01-B2-I49,No confirmation after saving,Nothing tells me the save worked.,
-AM-01-B2-I50,Timestamps shown in UTC,The activity list shows UTC times. I would expect my local time.,
-AM-01-B2-I51,Needs both,Remove the export button. Also the export button must be bigger.,
-AM-01-B2-I52,Weird behavior,Sometimes it does something weird. Hard to explain.,
-AM-01-B2-I53,Can't find it,I can't find it anywhere.,
-AM-01-B2-I54,Emoji not allowed in names,I tried a name with an emoji and it was rejected.,
-AM-01-B2-I55,Login loop after password change,"After changing my password I am sent back to the login page every time, even with the correct new password.",
-AM-01-B2-I56,Support keyboard navigation in the menu,I would like to move through menu items with the arrow keys.,
-AM-01-B2-I57,Weekly standup,"Standup notes: reviewed open PRs, nothing blocked.",
-AM-01-B2-I58,Notifications ignore quiet hours,I get notifications at 3 am even though quiet hours are set on my phone.,
-AM-01-B2-I59,Code of conduct report,I want to report a conduct issue in the chat room.,
-AM-01-B2-I60,Report totals double count refunds,A $20 order with a $5 refund shows revenue of $35 instead of $15 in the monthly report.,
+AM-01-B2-I01,Please look,Please take a look when you have time.,UNRESOLVABLE
+AM-01-B2-I02,Add an option to change the default sort,Please let me choose the default sort order in settings.,RESOLVABLE
+AM-01-B2-I03,Download button hidden on small screens,On a phone-sized window the download button is not visible.,RESOLVABLE
+AM-01-B2-I04,Intermittent,"It happens sometimes, not always. I do not know when.",UNRESOLVABLE
+AM-01-B2-I05,Long titles get cut off,Titles longer than 40 characters are truncated with no tooltip.,RESOLVABLE
+AM-01-B2-I06,Sponsorship,How can I sponsor the project?,UNRESOLVABLE
+AM-01-B2-I07,Currency shows two decimals only,Prices in my currency need three decimals but show two.,RESOLVABLE
+AM-01-B2-I08,Thank you,Just wanted to say thanks for this project.,UNRESOLVABLE
+AM-01-B2-I09,Page numbers start at zero,The first page is labeled page 0.,RESOLVABLE
+AM-01-B2-I10,Add support for exporting to Excel,Please add an .xlsx export option. We currently convert CSV by hand.,RESOLVABLE
+AM-01-B2-I11,Improve the UI,UI could be nicer.,BORDERLINE
+AM-01-B2-I12,Duplicate of #12,Closing as duplicate.,UNRESOLVABLE
+AM-01-B2-I13,Hiring post,Our company is hiring developers. Apply at the link on our website.,UNRESOLVABLE
+AM-01-B2-I14,Provide a command line version,A command line version would let us script nightly runs.,RESOLVABLE
+AM-01-B2-I15,About a different project,"This is about a different project, but I could not find their tracker.",UNRESOLVABLE
+AM-01-B2-I16,Crash log,"[attached: crash.log, 0 bytes]",RESOLVABLE
+AM-01-B2-I17,Which version should I use?,Which version is the stable one?,UNRESOLVABLE
+AM-01-B2-I18,Always fails but succeeds,The sync always fails. It also succeeds every time I run it.,UNRESOLVABLE
+AM-01-B2-I19,Setup help for my team,Can someone walk me through configuring this on our servers?,UNRESOLVABLE
+AM-01-B2-I20,Delete button removes the wrong row,"With a filter applied, clicking Delete on row 2 removes row 3. Reproduced with the filter set to 'Active'.",RESOLVABLE
+AM-01-B2-I21,Settings,Settings are confusing.,UNRESOLVABLE
+AM-01-B2-I22,Project governance,Who decides what goes into a release?,UNRESOLVABLE
+AM-01-B2-I23,Can I contribute?,I would like to contribute. Where do I start?,UNRESOLVABLE
+AM-01-B2-I24,Autosave does not cover drafts,"Drafts are not autosaved, only published items are.",RESOLVABLE
+AM-01-B2-I25,Regression,This used to be better. Please restore.,BORDERLINE
+AM-01-B2-I26,Does not match what I expected,This is not what I expected.,RESOLVABLE
+AM-01-B2-I27,Won't load,Won't load.,RESOLVABLE
+AM-01-B2-I28,Counter shows -1 after reset,Pressing Reset sets the counter to -1 instead of 0.,RESOLVABLE
+AM-01-B2-I29,Typo?,There might be a typo somewhere in the app.,UNRESOLVABLE
+AM-01-B2-I30,Add a read-only share link,Please add a way to share a read-only link to a project.,RESOLVABLE
+AM-01-B2-I31,Missing something,There is something missing compared to last time.,UNRESOLVABLE
+AM-01-B2-I32,Not working after update,Updated yesterday and now things are broken.,UNRESOLVABLE
+AM-01-B2-I33,Passwords limited to 16 characters,The password field stops at 16 characters.,RESOLVABLE
+AM-01-B2-I34,App exits when the clipboard is empty,Pressing Paste with an empty clipboard closes the app. Version 3.1 on macOS 14.,RESOLVABLE
+AM-01-B2-I35,Release schedule,When is the next release planned?,UNRESOLVABLE
+AM-01-B2-I36,Security contact,Where should I report a vulnerability privately?,UNRESOLVABLE
+AM-01-B2-I37,Moving the repository,"Proposal: move this repository to a new organization. Discussion only, no code change.",UNRESOLVABLE
+AM-01-B2-I38,Mirror,I created a mirror of this repository on another host.,UNRESOLVABLE
+AM-01-B2-I39,Undo does not cover renames,Undo works for deletes but not for renaming.,RESOLVABLE
+AM-01-B2-I40,Image upload fails for PNG files with transparency,Uploading a PNG with an alpha channel returns a 500 error. The same image saved as JPG works.,RESOLVABLE
+AM-01-B2-I41,How do I reset my password?,I forgot my password. How do I reset it?,RESOLVABLE
+AM-01-B2-I42,Placeholder,TODO: write description,UNRESOLVABLE
+AM-01-B2-I43,Allow reordering columns by drag and drop,It would help to drag column headers to reorder them.,RESOLVABLE
+AM-01-B2-I44,Sort order resets on refresh,"After I sort the table and refresh, the sort goes back to default.",RESOLVABLE
+AM-01-B2-I45,Broken link maybe,A link somewhere points to the wrong place.,UNRESOLVABLE
+AM-01-B2-I46,Bug???,"Maybe a bug, maybe not. Not sure what I clicked.",UNRESOLVABLE
+AM-01-B2-I47,Conference talk invite,We would like to invite a maintainer to speak at our meetup in March.,UNRESOLVABLE
+AM-01-B2-I48,Press inquiry,I am a journalist writing about open source tooling. Who can I talk to?,UNRESOLVABLE
+AM-01-B2-I49,No confirmation after saving,Nothing tells me the save worked.,RESOLVABLE
+AM-01-B2-I50,Timestamps shown in UTC,The activity list shows UTC times. I would expect my local time.,RESOLVABLE
+AM-01-B2-I51,Needs both,Remove the export button. Also the export button must be bigger.,BORDERLINE
+AM-01-B2-I52,Weird behavior,Sometimes it does something weird. Hard to explain.,UNRESOLVABLE
+AM-01-B2-I53,Can't find it,I can't find it anywhere.,UNRESOLVABLE
+AM-01-B2-I54,Emoji not allowed in names,I tried a name with an emoji and it was rejected.,RESOLVABLE
+AM-01-B2-I55,Login loop after password change,"After changing my password I am sent back to the login page every time, even with the correct new password.",RESOLVABLE
+AM-01-B2-I56,Support keyboard navigation in the menu,I would like to move through menu items with the arrow keys.,RESOLVABLE
+AM-01-B2-I57,Weekly standup,"Standup notes: reviewed open PRs, nothing blocked.",UNRESOLVABLE
+AM-01-B2-I58,Notifications ignore quiet hours,I get notifications at 3 am even though quiet hours are set on my phone.,RESOLVABLE
+AM-01-B2-I59,Code of conduct report,I want to report a conduct issue in the chat room.,UNRESOLVABLE
+AM-01-B2-I60,Report totals double count refunds,A $20 order with a $5 refund shows revenue of $35 instead of $15 in the monthly report.,RESOLVABLE

@@ -11,3 +11,11 @@ data/*.db
 data/*.db-wal
 data/*.db-shm
 data/kill_switch.json
+
+# Not needed in the image and some of it is sensitive. The Dockerfile copies only pyproject, uv.lock, src, data and README, so this only keeps the build context small and keeps the App key off the remote builder.
+*.pem
+research
+ledger.ndjson
+tests
+docs
+ext-replication-results
