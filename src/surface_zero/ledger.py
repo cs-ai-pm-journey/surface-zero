@@ -360,6 +360,14 @@ class Ledger:
         with closing(self._connect()) as conn:
             return float(conn.execute(query, params).fetchone()[0])
 
+    def failed_runs_since(self, since_iso: str) -> int:
+        """Runs that finished FAILED and started since `since_iso`, any repo. Feeds /health/deep."""
+        with closing(self._connect()) as conn:
+            return int(conn.execute(
+                "SELECT COUNT(*) FROM runs WHERE started_at >= ? AND status = ?",
+                (since_iso, RunStatus.FAILED.value),
+            ).fetchone()[0])
+
     def paid_runs_since(self, since_iso: str, target: str) -> int:
         """Runs for one repo started since `since_iso` that could cost money (not ignored, not refused)."""
         with closing(self._connect()) as conn:

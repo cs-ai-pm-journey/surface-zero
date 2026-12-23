@@ -71,6 +71,7 @@ def create_app(
     agents_by_repo: dict[str, Agent] | None = None,
     gate: Any = None,
     abstention_monitor: Any = None,
+    key_check: Any = None,
 ) -> FastAPI:
     """Builds the app from already-constructed dependencies, real or fake.
     Tests pass fakes here directly, nothing about this function knows or
@@ -185,7 +186,36 @@ def create_app(
         status["abstention_alerts"] = abstention_monitor.status() if abstention_monitor is not None else {}
         return Response(content=json.dumps(status, sort_keys=True), media_type="application/json")
 
+    @app.get("/health/deep")
+    def health_deep(request: Request) -> Response:
+        """Block 14 close-out: model key check plus failed runs in the last 24 hours.
+        Sync on purpose so FastAPI runs the network call in its threadpool. See health.py.
+        """
+        from surface_zero.health import deep_health
+
+        provided = request.headers.get("authorization", "")
+        expected = f"Bearer {metrics_token}"
+        if not metrics_token or not hmac.compare_digest(provided, expected):
+            return Response(status_code=401, content="unauthorized")
+        body = deep_health(ledger, key_check)
+        return Response(content=json.dumps(body, sort_keys=True), media_type="application/json")
+
     return app
+
+
+def model_key_check(advisor: Any) -> Any:
+    """A zero-cost probe of the advisor's own key: count tokens for a fixed
+    one-line message. Raises (for example anthropic.AuthenticationError) when
+    the key is expired, revoked or missing.
+    """
+
+    def check() -> None:
+        advisor.client.messages.count_tokens(
+            model=advisor.model,
+            messages=[{"role": "user", "content": "health check"}],
+        )
+
+    return check
 
 
 def duplicate_candidates_enabled(raw: str | None) -> bool:
@@ -299,6 +329,7 @@ def build_production_app() -> FastAPI:
         agents_by_repo=agents_by_repo if len(label_sets) > 1 else None,
         poster=poster,
         metrics_token=metrics_token,
+        key_check=model_key_check(agents_by_repo[label_set.repo.lower()]),
         candidate_fetcher=candidate_fetcher,
         allowed_repos=allowed,
         shadow_repos=parse_repo_list(os.environ.get("SURFACE_ZERO_SHADOW_REPOS")) or frozenset(),

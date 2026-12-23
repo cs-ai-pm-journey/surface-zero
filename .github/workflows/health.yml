@@ -1,0 +1,32 @@
+name: Daily health check
+
+# Block 14 close-out (2026-12-23). Calls the hosted service's /health/deep once a
+# day and fails when it reports a problem, so GitHub emails the failure.
+# Catches the 2026-12 silent outage (expired Anthropic key). Needs one repo
+# secret, SURFACE_ZERO_METRICS_TOKEN, the same value as the Fly secret.
+# Note: GitHub disables scheduled workflows in public repos after 60 days with
+# no repo activity. The monthly dependency update in maintenance mode keeps it on.
+
+on:
+  schedule:
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check the hosted service
+        env:
+          TOKEN: ${{ secrets.SURFACE_ZERO_METRICS_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TOKEN" ]; then echo "SURFACE_ZERO_METRICS_TOKEN secret is not set"; exit 1; fi
+          body=$(curl -sS --fail-with-body -m 90 --retry 2 --retry-delay 20 \
+            -H "Authorization: Bearer $TOKEN" \
+            https://adamsaulters-surface-zero.fly.dev/health/deep)
+          echo "$body"
+          echo "$body" | python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin).get("ok") is True else 1)'
